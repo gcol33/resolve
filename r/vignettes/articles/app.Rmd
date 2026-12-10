@@ -193,12 +193,8 @@ GISCO.
       Copernicus WorldDEM-30.</p>
 ```
 
-```{r cite, echo = FALSE, results = "asis"}
-cit <- format(citation("resolveR"), style = "html")
+```{r footer, echo = FALSE, results = "asis"}
 cat("```{=html}\n",
-    "<p id=\"cite\">To cite the app, cite RESOLVE and the models (their DOI is given at the top of this page): ",
-    sub("^<p>", "", sub("</p>\\s*$", "", cit)),
-    " Download the citation as <a href=\"../resolveR.bib\">BibTeX</a> or <a href=\"../resolveR.ris\">RIS</a>.</p>\n",
     "    </div>\n\n",
     "    <p id=\"footer\" class=\"small text-body-secondary mt-3\">RESOLVE ", format(utils::packageVersion("resolveR")),
     " · runs on <a href=\"https://onnxruntime.ai/\">ONNX Runtime Web</a> · <span id=\"workers\"></span></p>\n",
@@ -210,4 +206,26 @@ cat("```{=html}\n",
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script type="module" src="../app/app.js"></script>
+```
+
+## Citation
+
+```{r citation, echo = FALSE, results = "asis"}
+models <- bibentry(
+  bibtype   = "Misc",
+  key       = "colling2026resolvemodels",
+  title     = "RESOLVE browser app: released models as ONNX graphs",
+  author    = person("Gilles", "Colling"),
+  year      = "2026",
+  howpublished = "Zenodo",
+  doi       = "10.5281/zenodo.24850496",
+  note      = "Dataset"
+)
+cit <- c(citation("resolveR"), models)
+fence <- function(lang, x) cat("```", lang, "\n", paste(x, collapse = "\n\n"), "\n```\n\n", sep = "")
+cat("If you use the app, please cite RESOLVE and the models it runs, as below.\n\n")
+fence("text", format(cit, style = "text"))
+cat("BibTeX:\n\n")
+fence("bibtex", format(cit, style = "bibtex"))
+cat("Download the RESOLVE citation as [BibTeX](../resolveR.bib) or [RIS](../resolveR.ris).\n")
 ```

@@ -107,11 +107,44 @@ organisations in charge of the Copernicus programme by law or by
 delegation do not incur any liability for any use of the Copernicus
 WorldDEM-30.
 
-To cite the app, cite RESOLVE and the models (their DOI is given at the
-top of this page): Colling G (2026). *resolveR: Predicting Sample
-Outcomes from Compositional Data*. R package version 1.4.1,
-<https://github.com/gcol33/resolve>. Download the citation as
+RESOLVE 1.4.1 · runs on [ONNX Runtime Web](https://onnxruntime.ai/) ·
+
+## Citation
+
+If you use the app, please cite RESOLVE and the models it runs, as
+below.
+
+``` text
+Colling G (2026). _resolveR: Predicting Sample Outcomes from
+Compositional Data_. R package version 1.4.1,
+<https://github.com/gcol33/resolve>.
+
+Colling G (2026). "RESOLVE browser app: released models as ONNX
+graphs." Zenodo. doi:10.5281/zenodo.24850496
+<https://doi.org/10.5281/zenodo.24850496>. Dataset.
+```
+
+BibTeX:
+
+``` bibtex
+@Manual{colling2026resolver,
+  title = {resolveR: Predicting Sample Outcomes from Compositional Data},
+  author = {Gilles Colling},
+  year = {2026},
+  url = {https://github.com/gcol33/resolve},
+  note = {R package version 1.4.1},
+}
+
+@Misc{colling2026resolvemodels,
+  title = {RESOLVE browser app: released models as ONNX graphs},
+  author = {Gilles Colling},
+  year = {2026},
+  howpublished = {Zenodo},
+  doi = {10.5281/zenodo.24850496},
+  note = {Dataset},
+}
+```
+
+Download the RESOLVE citation as
 [BibTeX](https://gillescolling.com/resolve/resolveR.bib) or
 [RIS](https://gillescolling.com/resolve/resolveR.ris).
-
-RESOLVE 1.4.1 · runs on [ONNX Runtime Web](https://onnxruntime.ai/) ·
