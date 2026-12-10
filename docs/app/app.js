@@ -96,20 +96,25 @@ async function readIndex(mirror) {
 }
 
 // The index of the first mirror that answers; that mirror is the one read.
+// Every mirror's index is asked for at once, so a mirror that answers slowly
+// holds up nothing while another one answers.
 let packOpened;
 let mirrorInUse = 0;
 const openPack = () => (packOpened ??= (async () => {
   if (PACKS.length !== PACK_INDEXES.length) {
     throw new Error(`${PACKS.length} model pack addresses and ${PACK_INDEXES.length} index addresses; each mirror needs both`);
   }
-  for (let m = 0; ; m++) {
-    try {
-      const index = await readIndex(MIRRORS[m]);
-      mirrorInUse = m;
+  let first = null;
+  try {
+    const index = await Promise.any(MIRRORS.map(async (mirror, m) => {
+      const index = await readIndex(mirror);
+      first ??= m;
       return index;
-    } catch (e) {
-      if (m + 1 >= MIRRORS.length) throw e;
-    }
+    }));
+    mirrorInUse = first;
+    return index;
+  } catch (e) {
+    throw e instanceof AggregateError ? e.errors.at(-1) : e;
   }
 })().catch((e) => { packOpened = null; throw e; }));
 

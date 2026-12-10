@@ -63,6 +63,12 @@ main#main + aside { display: none; }
 #loader .fill { clip-path: inset(calc(100% - var(--p, 0%)) 0 0 0); transition: clip-path var(--dur, 0.3s) linear; }
 #loader-step { color: var(--bs-secondary-color); margin: 0; text-align: center; max-width: 30rem; min-height: 1.5em; }
 #loader.error #loader-step { color: var(--bs-danger); }
+/* On a narrow screen the introduction fills most of the first screen, and a
+   centred logo would sit below it; there it stands, smaller, at the top of the box. */
+@media (max-width: 767.98px) {
+  #loader { justify-content: flex-start; gap: 10px; }
+  #loader .hex { width: 100px; }
+}
 @media (prefers-reduced-motion: reduce) { #loader, #loader .fill { transition: none; } #tool:not([hidden]) { animation: none; } }
 
 #resolve-app .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }

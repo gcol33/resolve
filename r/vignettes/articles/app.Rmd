@@ -13,9 +13,10 @@ the plots of the [European Vegetation Archive (EVA)](https://euroveg.org/eva-dat
 the plots of national and regional vegetation databases; the models exist
 thanks to their custodians and the many people who recorded and contributed
 these plots. The models run locally in your browser; your files are not uploaded.
-The page downloads the models and the elevation model from Zenodo
-([models](https://doi.org/10.5281/zenodo.24850496),
-[elevation model](https://doi.org/10.5281/zenodo.24075925)), the map from
+The page downloads the models from Zenodo
+([models](https://doi.org/10.5281/zenodo.24850496)) or from their copy on
+[Hugging Face](https://huggingface.co/gcol33/resolve-models), whichever answers first, the elevation model from Zenodo
+([elevation model](https://doi.org/10.5281/zenodo.24075925)), the map from
 OpenStreetMap and, for a map download, the country boundaries from Eurostat
 GISCO.
 
@@ -190,10 +191,21 @@ GISCO.
       GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations
       in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the
       Copernicus WorldDEM-30.</p>
-    </div>
+```
 
-    <p id="footer" class="small text-body-secondary mt-3">runs on
-      <a href="https://onnxruntime.ai/">ONNX Runtime Web</a> · <span id="workers"></span></p>
+```{r cite, echo = FALSE, results = "asis"}
+cit <- format(citation("resolveR"), style = "html")
+cat("```{=html}\n",
+    "<p id=\"cite\">To cite the app, cite RESOLVE and the models (their DOI is given at the top of this page): ",
+    sub("^<p>", "", sub("</p>\\s*$", "", cit)),
+    " Download the citation as <a href=\"../resolveR.bib\">BibTeX</a> or <a href=\"../resolveR.ris\">RIS</a>.</p>\n",
+    "    </div>\n\n",
+    "    <p id=\"footer\" class=\"small text-body-secondary mt-3\">RESOLVE ", format(utils::packageVersion("resolveR")),
+    " · runs on <a href=\"https://onnxruntime.ai/\">ONNX Runtime Web</a> · <span id=\"workers\"></span></p>\n",
+    "```\n", sep = "")
+```
+
+```{=html}
   </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>

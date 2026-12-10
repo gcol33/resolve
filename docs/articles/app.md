@@ -11,9 +11,10 @@ released RESOLVE models. The models were trained on the plots of the
 together the plots of national and regional vegetation databases; the
 models exist thanks to their custodians and the many people who recorded
 and contributed these plots. The models run locally in your browser;
-your files are not uploaded. The page downloads the models and the
-elevation model from Zenodo
-([models](https://doi.org/10.5281/zenodo.24850496), [elevation
+your files are not uploaded. The page downloads the models from Zenodo
+([models](https://doi.org/10.5281/zenodo.24850496)) or from their copy
+on [Hugging Face](https://huggingface.co/gcol33/resolve-models),
+whichever answers first, the elevation model from Zenodo ([elevation
 model](https://doi.org/10.5281/zenodo.24075925)), the map from
 OpenStreetMap and, for a map download, the country boundaries from
 Eurostat GISCO.
@@ -106,4 +107,11 @@ organisations in charge of the Copernicus programme by law or by
 delegation do not incur any liability for any use of the Copernicus
 WorldDEM-30.
 
-runs on [ONNX Runtime Web](https://onnxruntime.ai/) ·
+To cite the app, cite RESOLVE and the models (their DOI is given at the
+top of this page): Colling G (2026). *resolveR: Predicting Sample
+Outcomes from Compositional Data*. R package version 1.4.1,
+<https://github.com/gcol33/resolve>. Download the citation as
+[BibTeX](https://gillescolling.com/resolve/resolveR.bib) or
+[RIS](https://gillescolling.com/resolve/resolveR.ris).
+
+RESOLVE 1.4.1 · runs on [ONNX Runtime Web](https://onnxruntime.ai/) ·

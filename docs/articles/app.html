@@ -94,7 +94,7 @@
     <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
   </ul>
 </li>
-<li class="nav-item"><a class="nav-link" href="../articles/app.html">RESOLVE App ✨</a></li>
+<li class="active nav-item"><a class="nav-link" href="../articles/app.html">RESOLVE App ✨</a></li>
       </ul>
 </div>
 
@@ -126,7 +126,9 @@ al. 2016</a>), which brings together the plots of national and regional
 vegetation databases; the models exist thanks to their custodians and
 the many people who recorded and contributed these plots. The models run
 locally in your browser; your files are not uploaded. The page downloads
-the models and the elevation model from Zenodo (<a href="https://doi.org/10.5281/zenodo.24850496" class="external-link">models</a>, <a href="https://doi.org/10.5281/zenodo.24075925" class="external-link">elevation model</a>), the
+the models from Zenodo (<a href="https://doi.org/10.5281/zenodo.24850496" class="external-link">models</a>) or from their
+copy on <a href="https://huggingface.co/gcol33/resolve-models" class="external-link">Hugging
+Face</a>, whichever answers first, the elevation model from Zenodo (<a href="https://doi.org/10.5281/zenodo.24075925" class="external-link">elevation model</a>), the
 map from OpenStreetMap and, for a map download, the country boundaries
 from Eurostat GISCO.</p>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -289,10 +291,13 @@ from Eurostat GISCO.</p>
       GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations
       in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the
       Copernicus WorldDEM-30.</p>
+<p id="cite">To cite the app, cite RESOLVE and the models (their DOI is given at the top of this page): Colling G (2026).
+<em>resolveR: Predicting Sample Outcomes from Compositional Data</em>.
+R package version 1.4.1, <a href="https://github.com/gcol33/resolve" class="external-link">https://github.com/gcol33/resolve</a>. 
+ Download the citation as <a href="../resolveR.bib">BibTeX</a> or <a href="../resolveR.ris">RIS</a>.</p>
     </div>
 
-    <p id="footer" class="small text-body-secondary mt-3">runs on
-      <a href="https://onnxruntime.ai/" class="external-link">ONNX Runtime Web</a> · <span id="workers"></span></p>
+    <p id="footer" class="small text-body-secondary mt-3">RESOLVE 1.4.1 · runs on <a href="https://onnxruntime.ai/" class="external-link">ONNX Runtime Web</a> · <span id="workers"></span></p>
   </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script><script type="module" src="../app/app.js"></script></main>
