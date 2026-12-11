@@ -215,7 +215,7 @@ raw = preds.predictions["elevation"].numpy()
 fitted = elevation.fitted.numpy()
 {"model": float(np.abs(raw[gaps] - truth[gaps]).mean()),
  "fitted": float(np.abs(fitted[gaps] - truth[gaps]).mean())}
-#> {'model': 276.0214314778646, 'fitted': 156.3113714593291}
+#> {'model': 252.3345499674479, 'fitted': 150.94143727688194}
 ```
 :::
 
@@ -237,9 +237,9 @@ located = elevation.report["groups"]["located"]
 located["method"]
 #> stack_species
 {m: round(e, 1) for m, e in located["cv_error"].items()}
-#> {'local_constant': 576.0, 'resolve': 164.2, 'offset_slope': 162.3, 'knn_species': 121.5, 'stack_species': 105.2, 'knn_spatial': 580.8, 'stack_species_spatial': 108.5}
+#> {'local_constant': 576.0, 'resolve': 167.7, 'offset_slope': 171.9, 'knn_species': 121.5, 'stack_species': 114.4, 'knn_spatial': 580.8, 'stack_species_spatial': 115.6}
 round(located["estimated_error"], 1)
-#> 106.6
+#> 119.3
 elevation.report["axes"]["km"]["gap_distance"]["median"]
 #> 7.379891561267665
 ```
@@ -251,7 +251,7 @@ A chosen least-squares method also reports its coefficients (`coefficients`, one
 
 ## Model suites and the command line
 
-A suite fits its targets after combining its members, by default for every target whose recorded column is named. `columns` names the recorded column of each target to fit (two, latitude and longitude, for a location) and optionally the survey-year column; the imputation table then carries `<target>_fitted` and `<target>_fit_method` beside `<target>`, and each fitted target a `gap_fit` with its report. The scale follows the target: a bearing is fitted as a direction, a location in a plane, a target the members learned on log1p on that scale.
+A suite fits gaps after combining its model fits. The plain value column keeps recorded observations and fills eligible gaps. For survey year, `survey_year_source` records the origin and `survey_year_method` identifies the method applied to each imputed year. The original prediction is in `survey_year_model`. In the browser, each gap group has a method selector showing candidate errors on the uploaded plots.
 
 ::: {.lang-r-only}
 ```{r suite, eval = FALSE}
@@ -260,7 +260,7 @@ preds <- resolve.predict.suite(
   suite, species = my_species, header = my_plots,
   columns = list(recorded = list(year = "Year", location = c("Latitude", "Longitude")),
                  survey_year = "Year"))
-head(as.data.frame(preds)[c("plot_id", "year", "year_fitted", "year_fit_method")])
+head(as.data.frame(preds)[c("PlotObservationID", "survey_year", "survey_year_source", "survey_year_method")])
 preds$targets$year$gap_fit$report$groups
 ```
 :::
@@ -272,7 +272,7 @@ preds = suite.predict(
     my_species, my_plots,
     columns={"recorded": {"year": "Year", "location": ["Latitude", "Longitude"]},
              "survey_year": "Year"})
-preds.to_pandas()[["plot_id", "year", "year_fitted", "year_fit_method"]].head()
+preds.to_pandas()[["PlotObservationID", "survey_year", "survey_year_source", "survey_year_method"]].head()
 preds.target("year").gap_fit.report["groups"]
 ```
 :::
@@ -289,7 +289,9 @@ resolve predict --suite resolve-suite --header plots.csv --species species.csv \
 
 With `--model`, a target is the prediction head of its name, on a log scale when the model learned it on log1p; `--gap-target aspect=circular:360:asp_sin,asp_cos` or `--gap-target location=geographic:lat,lon` names the scale and the heads otherwise.
 
-`<target>_fit_method` reads `recorded` on the plots that record the target, so it also tells which values were imputed. A plot the suite did not impute, because none of its species is recognised, is neither a gap nor a complete plot: it reads `not_imputed` there when it lacks the target, and the report counts it in `n_not_imputed`. With gap fitting turned off (`gapFitting = FALSE` in R, `gap_fitting=False` in Python, `--no-fit-gaps` on the command line), the recorded columns add `<target>_recorded` instead: `TRUE` where the plot records the target, `FALSE` where `<target>` is imputed.
+The R result contains `plots`, `columns` and `methods` data frames. Python exposes them in `preds.tables`. Write the three CSV files with `resolve.write_output(preds, "resolve.zip")` or `preds.write("resolve.zip")`. With fitting off, eligible gaps use the raw model and carry method `resolve`. A missing value has source `missing` and a blank method.
+
+Set `gapFitting = list(candidates = "local_constant")` in R or `gap_fitting={"candidates": "local_constant"}` in Python to choose the recorded centre. A named choice can apply to one target and group, for example `list(candidates = list(altitude = list(located = "knn_spatial")))` or `{"candidates": {"altitude": {"located": "knn_spatial"}}}`. Other groups keep automatic selection. The procedure error repeats the fixed method in the outer folds, including any selection of neighbour counts within those folds.
 
 ## Settings
 
@@ -336,6 +338,6 @@ composition_only["elevation"].report["groups"]["unlocated"]["method"]
 
 The complete plots show how far off a gap's candidates are only where the gaps resemble them. Two kinds of gap do not:
 
-- **Undated plots that are probably older than the dated ones.** When the undated plots are the oldest surveys, nothing on the dated plots shows how far off they are, and the model's own imputed value is the better estimate: keep `<target>` rather than `<target>_fitted` for them. For other targets an old survey is visible through the survey-year axis, and gap fitting allows for it.
+- **Undated plots that are probably older than the dated ones.** When the undated plots are the oldest surveys, nothing on the dated plots shows how far off they are, and the model's own imputed value is the better estimate: select the raw model for those gaps. For other targets an old survey is visible through the survey-year axis, and gap fitting allows for it.
 
 - **Plots without coordinates that probably come from an area with no georeferenced plots.** A location's gaps have no position, so the folds are matched in species similarity and survey year only, and a missing region still looks near in species terms. Such plots are better served by the model's imputed value, or by the species stack alone.

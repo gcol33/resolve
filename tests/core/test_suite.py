@@ -581,13 +581,13 @@ def test_each_target_reads_its_own_columns(split_suite_dir, scoring):
     assert torch.allclose(where.value, sphere.value, atol=1e-4)
     assert torch.allclose(where.dispersion, sphere.dispersion, atol=1e-3)
 
-    table = out.to_pandas()
+    table = out.to_pandas(details=True)
     for col in (
         "where_latitude",
         "where_longitude",
         "where_spread_km",
-        "where_seed2_latitude",
-        "where_seed4_longitude",
+        "where_fit2_latitude",
+        "where_fit4_longitude",
         "y",
         "y_sd",
     ):
@@ -630,7 +630,7 @@ def test_the_prediction_table_is_the_engines(suite_dir, scoring):
     assert values["hab_code"].dtype == torch.int64
     assert values["y"].dtype == torch.float32
     assert "hab_prob_A" not in out.to_pandas().columns
-    members = [c for c in table.columns if c.startswith("hab_seed")]
+    members = [c for c in table.columns if c.startswith("hab_fit")]
     assert members and set(table[members[0]]) <= {"A", "B", "C"}
 
 
@@ -689,10 +689,11 @@ def test_suite_gap_fitting_adds_fitted_columns_and_reports(suite_dir, tmp_path):
     assert out.target("aspect").gap_fit.report["scale"] == "circular"
 
     frame = out.to_pandas()
-    assert {"y_fitted", "y_fit_method", "aspect_fitted", "aspect_fit_method"} <= set(frame.columns)
-    assert frame["y_fit_method"].iloc[1] == "recorded"
-    assert frame["y_fit_method"].iloc[0] != "recorded"
-    assert frame["y_fitted"].iloc[1] == pytest.approx(h["y_rec"].iloc[1], abs=1e-4)
+    assert list(frame) == out.tables["columns"]["name"].tolist()
+    assert frame["y_source"].iloc[1] == "recorded"
+    assert pd.isna(frame["y_method"].iloc[1])
+    assert frame["y_source"].iloc[0] == "imputed"
+    assert frame["y_m"].iloc[1] == pytest.approx(h["y_rec"].iloc[1], abs=1e-4)
     # The raw prediction is left as it is.
     plain = suite.predict(s, h)
     assert torch.equal(y.value, plain.target("y").value)
@@ -711,8 +712,17 @@ def test_suite_gap_fitting_adds_fitted_columns_and_reports(suite_dir, tmp_path):
         "resolve",
         "offset_slope",
     )
-    with pytest.raises(ValueError):
-        suite.predict(s, h, columns={"recorded": {"hab": "y_rec"}}, gap_fitting=True)
+    recorded_classes = suite.predict(s, h.assign(hab_rec="B"), columns={"recorded": {"hab": "hab_rec"}})
+    assert recorded_classes.to_pandas()["hab"].eq("B").all()
+    fixed = suite.predict(s, h, columns=columns, gap_fitting={"candidates": {"y": {"located": "resolve"}}})
+    group = fixed.tables["methods"].query("variable == 'y' and gap_group == 'located'").iloc[0]
+    assert group.selection == "user" and group.selected_method == "resolve"
+    assert group.procedure_cv_error == pytest.approx(group.raw_model_cv_error)
+    fixed.write(tmp_path / "tables.zip")
+    from zipfile import ZipFile
+    with ZipFile(tmp_path / "tables.zip") as archive:
+        assert set(archive.namelist()) == {"plots.csv", "methods.csv", "columns.csv"}
+
 
 
 def test_a_plot_with_no_recognised_species_is_not_imputed(suite_dir, tmp_path):
@@ -736,11 +746,11 @@ def test_a_plot_with_no_recognised_species_is_not_imputed(suite_dir, tmp_path):
     assert math.isnan(float(out.target("aspect").value[a]))
 
     frame = out.to_pandas()
-    row = frame.index[frame["plot_id"] == "ALIEN"][0]
+    row = frame.index[frame["PlotObservationID"] == "ALIEN"][0]
     assert pd.isna(frame["hab"].iloc[row])
-    assert not frame["hab_imputed"].iloc[row]
-    assert frame["y_imputed"].iloc[0]
-    assert math.isnan(frame["y"].iloc[row])
+    assert frame["hab_source"].iloc[row] == "missing"
+    assert frame["y_source"].iloc[0] == "imputed"
+    assert pd.isna(frame["y_m"].iloc[row])
 
     fitted = suite.predict(s, h, columns={"recorded": {"y": "y_rec"}}, gap_fitting=True)
     fit = fitted.target("y").gap_fit
@@ -768,19 +778,19 @@ def test_suite_recorded_columns_without_gap_fitting_flag_recorded_plots(suite_di
     assert out.target("aspect").recorded.tolist() == [i % 5 != 0 for i in range(len(h))]
 
     frame = out.to_pandas()
-    assert frame["y_recorded"].dtype == bool
-    assert frame["y_recorded"].tolist() == expected_y
-    assert "y_fit_method" not in frame.columns
-    names = list(frame.columns)
-    assert names.index("y_recorded") == names.index("y_sd") + 1
+    assert frame["y_source"].eq("recorded").tolist() == expected_y
+    assert frame.loc[expected_y, "y_m"].tolist() == pytest.approx(h.loc[expected_y, "y_rec"].tolist())
+    assert frame.loc[~frame["y_source"].eq("recorded"), "y_method"].eq("resolve").all()
+    assert frame.loc[~frame["y_source"].eq("recorded"), "y_m"].tolist() == frame.loc[~frame["y_source"].eq("recorded"), "y_m_model"].tolist()
+
 
     # With gap fitting the fit method carries it, and no flag column is added.
     fitted = suite.predict(s, h, columns={"recorded": {"y": "y_rec"}}, gap_fitting=True)
     assert fitted.target("y").recorded.tolist() == expected_y
     assert "y_recorded" not in fitted.to_pandas().columns
 
-    with pytest.raises(ValueError, match="classification"):
-        suite.predict(s, h, columns={"recorded": {"hab": "y_rec"}})
+    result = suite.predict(s, h.assign(hab_rec="C"), columns={"recorded": {"hab": "hab_rec"}})
+    assert result.to_pandas()["hab_source"].eq("recorded").all()
 
 
 def test_a_single_model_fits_its_gaps_from_its_predictions(suite_dir, tmp_path):
@@ -804,3 +814,80 @@ def test_a_single_model_fits_its_gaps_from_its_predictions(suite_dir, tmp_path):
     low = rc.fit_prediction_gaps_tables(predictions, tables,
                                         [rc.GapFitRequest(rc.GapTarget("y"), ["y"])])
     assert torch.equal(low[0].fitted, fits["y"].fitted)
+
+
+def test_plot_output_across_interfaces(suite_dir, scoring, tmp_path):
+    import os
+    import shutil
+    import subprocess
+
+    # These three model classes have two different ancestors at level two.
+    columns, rows, species = _plots(40, with_targets=True)
+    for i, row in enumerate(rows):
+        row[4] = ["N11", "N12", "R21"][i % 3]
+    train = write_csv(tmp_path / "habitat.csv", columns, rows)
+    data = rc.ResolveDataset.from_csv(str(train), str(tmp_path / "train_species.csv"), _roles(),
+                                      [rc.TargetSpec.classification("hab", 0)], _config())
+    manifest_path = suite_dir / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    habitat, altitude = manifest["targets"][:2]
+    habitat["name"] = "eunis_finest"
+    altitude["name"] = "altitude"
+    habitat.pop("classes", None)
+    for member in habitat["members"]:
+        _save_member(data, member["seed"], suite_dir / member["file"])
+    manifest["targets"] = [habitat, altitude]
+    pack = rc.SuiteManifest.from_json(json.dumps(manifest))
+    pack.seal(str(suite_dir))
+    pack.write(str(suite_dir))
+
+    h, s, _, _ = scoring
+    h = h.assign(**{"Altitude (m)": [None] + [120] * (len(h)-1),
+                    "coordinateUncertaintyInMeters": 60,
+                    "eventDate": "31/05/1998",
+                    "Alliance": "AA01A",
+                    "EUNIS": ["N1", "R211"] + [""] * (len(h)-2)})
+    hp, sp = tmp_path / "header.csv", tmp_path / "species.csv"
+    h.to_csv(hp, index=False)
+    s.to_csv(sp, index=False)
+    output = rc.SuitePredictor.load(str(suite_dir)).predict(sp, hp, classification_level=3).tables
+    plots = output["plots"]
+    assert plots.eunis_l3[0] in ("N11", "N12") and plots.eunis_l3_source[0] == "imputed"
+    assert plots.eunis_l3[1] == "R21" and plots.eunis_l3_source[1] == "recorded"
+    assert plots.eunis_l3_name[1]
+    assert plots.location_source.eq("recorded").all() and plots.location_uncertainty_m.eq(60).all()
+    assert "location_fits_spread_km" not in plots
+    assert plots.survey_year.eq(1998).all() and plots.survey_year_source.eq("recorded").all()
+    assert plots.alliance.eq("AA01A").all() and plots.alliance_source.eq("recorded").all()
+    assert plots.altitude_m[1] == 120
+    assert list(plots) == output["columns"].name.tolist()
+    root = Path(__file__).resolve().parents[2]
+    if shutil.which("node"):
+        js = subprocess.check_output(["node", str(root / "tests/app/schema-columns.mjs")], text=True)
+        assert json.loads(js) == list(plots)
+    from zipfile import ZipFile
+    browser_zip = os.environ.get("RESOLVE_BROWSER_OUTPUT")
+    if browser_zip:
+        with ZipFile(browser_zip) as archive:
+            dictionary = pd.read_csv(archive.open("columns.csv"), keep_default_na=False)
+            pd.testing.assert_frame_equal(dictionary, output["columns"])
+            assert pd.read_csv(archive.open("plots.csv"), nrows=0).columns.tolist() == list(plots)
+            assert pd.read_csv(archive.open("methods.csv"), nrows=0).columns.tolist() == list(output["methods"])
+
+    if not os.environ.get("RESOLVE_R_PARITY"):
+        if not shutil.which("Rscript"):
+            pytest.skip("Rscript is required for R suite output parity")
+        check = subprocess.run(["Rscript", "--vanilla", "-e",
+            "quit(status=as.integer(!requireNamespace('resolveR',quietly=TRUE) || "
+            "packageVersion('resolveR') < '1.5.0' || !resolveR::resolve.available()))"], capture_output=True)
+        if check.returncode:
+            pytest.skip("R suite output parity requires resolveR 1.5.0 or later and its backend")
+    subprocess.run(["Rscript", str(root / "tests/app/schema-parity.R"), str(suite_dir), str(sp),
+                    str(hp), str(tmp_path / "r.zip")], check=True)
+    with ZipFile(tmp_path / "r.zip") as archive:
+        for name, frame in output.items():
+            actual = pd.read_csv(archive.open(name + ".csv"), keep_default_na=False)
+            assert actual.columns.tolist() == frame.columns.tolist()
+            assert len(actual) == len(frame)
+        dictionary = pd.read_csv(archive.open("columns.csv"), keep_default_na=False)
+        pd.testing.assert_frame_equal(dictionary, output["columns"])

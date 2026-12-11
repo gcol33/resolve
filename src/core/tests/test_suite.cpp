@@ -592,10 +592,10 @@ TEST_CASE("suite predictions flatten to one row per plot with every rule's colum
     const std::vector<std::string> expected = {
         "plot_id", "hab", "hab_code", "hab_agreement", "hab_prob_M", "hab_prob_1",
         "hab_n_species", "hab_n_recognised", "hab_recognised_share",
-        "hab_recognised_abundance_share", "hab_seed7", "hab_seed8",
+        "hab_recognised_abundance_share", "hab_fit7", "hab_fit8",
         "where_latitude", "where_longitude", "where_spread_km", "where_n_species",
         "where_n_recognised", "where_recognised_share", "where_recognised_abundance_share",
-        "where_seed3_latitude", "where_seed3_longitude",
+        "where_fit3_latitude", "where_fit3_longitude",
         "y", "y_sd", "y_n_species", "y_n_recognised", "y_recognised_share",
         "y_recognised_abundance_share"};
     REQUIRE(names == expected);
@@ -610,11 +610,11 @@ TEST_CASE("suite predictions flatten to one row per plot with every rule's colum
     // A class code without a label is written as the code.
     CHECK(column("hab").text == std::vector<std::string>{"M", "1"});
     CHECK(column("hab_code").integers == std::vector<int64_t>{0, 1});
-    CHECK(column("hab_seed7").text == std::vector<std::string>{"M", "1"});
+    CHECK(column("hab_fit7").text == std::vector<std::string>{"M", "1"});
     CHECK(column("hab_prob_1").probability);
     CHECK_FALSE(column("hab_agreement").probability);
     CHECK(column("where_latitude").numbers[0] == 47.123456f);
-    CHECK(column("where_seed3_longitude").numbers[1] == 151.0f);
+    CHECK(column("where_fit3_longitude").numbers[1] == 151.0f);
     CHECK(std::isnan(column("where_spread_km").numbers[0]));
     // An undefined statistic is NaN in every row.
     CHECK(std::isnan(column("y_sd").numbers[1]));
@@ -1506,7 +1506,7 @@ TEST_CASE("a plot none of whose species a target recognises is not imputed",
         return table.front();
     };
     CHECK(column("hab").text[static_cast<size_t>(a)].empty());
-    CHECK(column("hab_seed0").text[static_cast<size_t>(a)].empty());
+    CHECK(column("hab_fit0").text[static_cast<size_t>(a)].empty());
     CHECK(column("hab_code").integers[static_cast<size_t>(a)] == kUnlabelledClass);
     CHECK(column("hab_imputed").kind == SuiteColumn::Kind::Logical);
     CHECK(column("hab_imputed").logical[static_cast<size_t>(a)] == 0);

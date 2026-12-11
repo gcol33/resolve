@@ -59,7 +59,7 @@ std::string suite_columns_usage() {
     out += "    every target: <target>_n_species, <target>_n_recognised,\n"
            "      <target>_recognised_share and <target>_recognised_abundance_share\n"
            "      (how much of the plot the target's species vocabulary recognises)\n"
-           "    with --members: <target>_seed<N>, each member's own prediction, in\n"
+           "    with --members: <target>_fit<N>, each member's own prediction, in\n"
            "      the columns of the combined value\n"
            "  Dispersion and agreement measure how far the members disagree; they are\n"
            "  not calibrated intervals. A target of one member has no dispersion. NA\n"

@@ -43,7 +43,7 @@ Models
 
 Terrain correction of altitude and slope
 
-Calibrate imputed values to input data
+Fit gaps using recorded plots
 
 Impute
 
@@ -70,7 +70,7 @@ Download map (SVG)
 
 ›
 
-Imputed values
+Plot values
 
 «
 
@@ -80,18 +80,21 @@ Imputed values
 
 »
 
-Download all imputed values (CSV)
+Use the plain variable columns for your plot table. Each `_source`
+column marks recorded, imputed and missing values. Open `methods.csv`
+for the models, gap methods and validation errors.
+
+Download results (ZIP)
 
 &nbsp;
 
 &nbsp;
 
-Each variable is imputed by five models, trained in the same way from
-different random starting points (seeds), and the page combines their
-five values: habitat by majority vote (seed agreement is the share of
-the five naming the habitat), numeric variables by their mean and
-standard deviation, and location by the spherical mean and the median
-distance of the five from it.
+Each variable uses five model fits. Habitat is chosen by vote, numeric
+predictions are averaged, and location uses the spherical mean. The
+dictionary in columns.csv explains the agreement measures. Alliance
+names and parent codes follow the [FloraVeg EuroVegChecklist, version
+4](https://floraveg.eu/download/).
 
 Altitude and slope can also be corrected with an elevation model
 (Copernicus GLO-30). The correction weighs the imputed value against the
@@ -107,7 +110,7 @@ organisations in charge of the Copernicus programme by law or by
 delegation do not incur any liability for any use of the Copernicus
 WorldDEM-30.
 
-RESOLVE 1.4.1 · runs on [ONNX Runtime Web](https://onnxruntime.ai/) ·
+RESOLVE 1.5.0 *runs on [ONNX Runtime Web](https://onnxruntime.ai/) ***
 
 ## Citation
 
@@ -116,7 +119,7 @@ below.
 
 ``` text
 Colling G (2026). _resolveR: Predicting Sample Outcomes from
-Compositional Data_. R package version 1.4.1,
+Compositional Data_. R package version 1.5.0,
 <https://github.com/gcol33/resolve>.
 
 Colling G (2026). "RESOLVE browser app: released models as ONNX
@@ -132,7 +135,7 @@ BibTeX:
   author = {Gilles Colling},
   year = {2026},
   url = {https://github.com/gcol33/resolve},
-  note = {R package version 1.4.1},
+  note = {R package version 1.5.0},
 }
 
 @Misc{colling2026resolvemodels,

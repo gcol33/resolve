@@ -20,7 +20,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">RESOLVE</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -76,6 +76,69 @@
       <small>Source: <a href="https://github.com/gcol33/resolve/blob/HEAD/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.5.0" id="resolver-150">resolveR 1.5.0<a class="anchor" aria-label="anchor" href="#resolver-150"></a></h2>
+<div class="section level3">
+<h3 id="breaking-change-plot-output-1-5-0">Breaking change: plot output<a class="anchor" aria-label="anchor" href="#breaking-change-plot-output-1-5-0"></a></h3>
+<p>The browser download, R suite predictions and Python suite predictions share three tables. Join <code>plots.csv</code> by <code>PlotObservationID</code>. The plain variable columns keep recorded values and fill eligible gaps. <code>columns.csv</code> defines the columns in this run. <code>methods.csv</code> lists the model fits, selected gap method and cross-validation errors for each target and group. Empty cells denote unavailable values. An imputed survey year can be fractional.</p>
+<table class="table"><colgroup><col width="50%"><col width="50%"></colgroup><thead><tr><th>Previous browser or suite column</th>
+<th>New column</th>
+</tr></thead><tbody><tr><td>Altitude (m), calibrated; Slope (degrees), calibrated</td>
+<td>
+<code>altitude_m</code>, <code>slope_deg</code>
+</td>
+</tr><tr><td>Plot area (m²), calibrated; Survey year (years), calibrated</td>
+<td>
+<code>plot_area_m2</code>, <code>survey_year</code>
+</td>
+</tr><tr><td>Altitude (m); Slope (degrees); Plot area (m²); Survey year (years)</td>
+<td>
+<code>altitude_m_model</code>, <code>slope_deg_model</code>, <code>plot_area_m2_model</code>, <code>survey_year_model</code>
+</td>
+</tr><tr><td>Numeric seed SD</td>
+<td><code>&lt;value&gt;_fits_sd</code></td>
+</tr><tr><td>Imputed latitude, calibrated; Imputed longitude, calibrated</td>
+<td>
+<code>latitude</code>, <code>longitude</code>
+</td>
+</tr><tr><td>Imputed latitude; Imputed longitude</td>
+<td>
+<code>latitude_model</code>, <code>longitude_model</code>
+</td>
+</tr><tr><td>Location seed spread (km)</td>
+<td><code>location_fits_spread_km</code></td>
+</tr><tr><td>EUNIS habitat, level N; Alliance (EuroVegChecklist)</td>
+<td>
+<code>eunis_lN</code>, <code>alliance</code>, with corresponding <code>_name</code> columns</td>
+</tr><tr><td>Class seed agreement; class probability</td>
+<td>
+<code>&lt;class&gt;_fits_agree</code>, <code>&lt;class&gt;_probability</code>
+</td>
+</tr><tr><td>Target source or recorded flag; suite <code>&lt;target&gt;_recorded</code>
+</td>
+<td><code>&lt;variable&gt;_source</code></td>
+</tr><tr><td>Suite <code>&lt;target&gt;_fitted</code>; <code>&lt;target&gt;_fit_method</code>
+</td>
+<td>Plain value column; <code>&lt;variable&gt;_method</code> for imputed rows</td>
+</tr><tr><td>Species recognised (share of cover); Imputed</td>
+<td>
+<code>species_recognised_share</code>, <code>model_eligible</code>
+</td>
+</tr><tr><td>Terrain corrected; elevation model; elevation model over 1 km</td>
+<td>
+<code>&lt;value&gt;_terrain</code>, <code>&lt;value&gt;_dem</code>, <code>&lt;value&gt;_dem_1km</code>
+</td>
+</tr><tr><td>Suite <code>plot_id</code>
+</td>
+<td><code>PlotObservationID</code></td>
+</tr><tr><td>Detailed suite <code>&lt;target&gt;_seedN</code>; target <code>member_seeds</code>
+</td>
+<td>
+<code>&lt;target&gt;_fitN</code>; <code>fit_ids</code>
+</td>
+</tr></tbody></table><p>Recorded coordinate pairs carry their uploaded uncertainty in metres. Habitat and alliance keep recorded assignments. A recorded parent restricts votes to its descendants. The browser offers a gap method per variable and group with errors from the upload. A fixed method’s reported procedure error comes from its held-out predictions.</p>
+</div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.4.1" id="resolver-141">resolveR 1.4.1<a class="anchor" aria-label="anchor" href="#resolver-141"></a></h2>
 <div class="section level3">

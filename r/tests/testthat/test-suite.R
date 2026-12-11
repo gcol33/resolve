@@ -33,7 +33,7 @@ test_that("a suite combines its members and reports recognition per target", {
   expect_equal(unname(rowSums(hab$probabilities)), rep(1, nrow(score$header)),
                tolerance = 1e-5)
   expect_true(all(hab$label %in% c("A", "B", "C")))
-  expect_equal(colnames(hab$members), paste0("seed", 0:2))
+  expect_equal(colnames(hab$members), paste0("fit", 0:2))
   # Vote and agreement, recomputed from the members' own labels: among the
   # classes holding the most votes, the one with the higher mean probability.
   votes <- vapply(seq_len(nrow(hab$members)), function(i) {
@@ -72,7 +72,7 @@ test_that("a suite combines its members and reports recognition per target", {
   flat <- as.data.frame(preds, probabilities = TRUE)
   expect_equal(nrow(flat), nrow(score$header))
   for (col in c("plot_id", "hab", "hab_code", "hab_agreement", "hab_prob_A", "y", "y_sd",
-                "y_recognised_share", "y_seed3")) {
+                "y_recognised_share", "y_fit3")) {
     expect_true(col %in% names(flat), info = col)
   }
 
@@ -189,7 +189,7 @@ test_that("each target of a suite reads its own columns; a location is a spheric
   expect_equal(nrow(where$value), nrow(score$header))
   expect_equal(where$dispersion_units, "km")
   expect_equal(names(where$members), c("latitude", "longitude"))
-  expect_equal(colnames(where$members$latitude), paste0("seed", 2:4))
+  expect_equal(colnames(where$members$latitude), paste0("fit", 2:4))
 
   # The combined point against the members scored one at a time, each through
   # the columns it was trained on, averaged as unit vectors.
@@ -212,11 +212,11 @@ test_that("each target of a suite reads its own columns; a location is a spheric
                atan2(xyz[, 3], sqrt(xyz[, 1]^2 + xyz[, 2]^2)) / rad, tolerance = 1e-4)
   expect_equal(unname(where$value[, "longitude"]), atan2(xyz[, 2], xyz[, 1]) / rad,
                tolerance = 1e-4)
-  expect_equal(unname(where$members$latitude[, "seed3"]), members[[2]][, 1], tolerance = 1e-5)
+  expect_equal(unname(where$members$latitude[, "fit3"]), members[[2]][, 1], tolerance = 1e-5)
 
-  flat <- as.data.frame(preds)
+  flat <- as.data.frame(preds, details = TRUE)
   for (col in c("where_latitude", "where_longitude", "where_spread_km",
-                "where_seed2_latitude", "where_seed4_longitude", "y", "y_sd")) {
+                "where_fit2_latitude", "where_fit4_longitude", "y", "y_sd")) {
     expect_true(col %in% names(flat), info = col)
   }
 })
@@ -244,10 +244,10 @@ test_that("suite gap fitting adds fitted columns and a report per fitted target"
   expect_true(fit$report$axes$years$matched)
   expect_null(preds$targets$hab$gap_fit)
   frame <- as.data.frame(preds)
-  expect_true(all(c("y_fitted", "y_fit_method") %in% names(frame)))
-  expect_equal(frame$y_fit_method[2], "recorded")
-  expect_false(frame$y_fit_method[1] == "recorded")
-  expect_equal(frame$y_fitted[2], header$y_rec[2], tolerance = 1e-4)
+  expect_true(all(c("y_m", "y_source", "y_method") %in% names(frame)))
+  expect_equal(frame$y_source[2], "recorded")
+  expect_false(frame$y_source[1] == "recorded")
+  expect_equal(frame$y_m[2], header$y_rec[2], tolerance = 1e-4)
 
   restricted <- suppressMessages(resolve.predict.suite(
     suite, species = data$species, header = header,
@@ -255,9 +255,10 @@ test_that("suite gap fitting adds fitted columns and a report per fitted target"
     gapFitting = list(candidates = c("local_constant", "offset_slope"), k_grid = c(1, 3))))
   expect_true(restricted$targets$y$gap_fit$report$groups$located$method %in%
                 c("local_constant", "offset_slope"))
-  expect_error(suppressMessages(resolve.predict.suite(
-    suite, species = data$species, header = header,
-    columns = list(recorded = list(hab = "y_rec")), gapFitting = TRUE)), "regression")
+  classes <- suppressMessages(resolve.predict.suite(suite, data$species,
+    transform(header, hab_rec = "B"), columns = list(recorded = list(hab = "hab_rec"))))
+  expect_true(all(classes$plots$hab == "B" & classes$plots$hab_source == "recorded"))
+  expect_identical(names(preds$plots), preds$columns$name)
   expect_false("y_recorded" %in% names(frame))
 
   # Naming a recorded column fits its gaps unless gap fitting is turned off.
@@ -276,9 +277,12 @@ test_that("suite gap fitting adds fitted columns and a report per fitted target"
   expect_null(flagged$targets$hab$recorded)
   expect_identical(flagged$targets$y$recorded, !is.na(header$y_rec))
   flat <- as.data.frame(flagged)
-  expect_type(flat$y_recorded, "logical")
-  expect_identical(flat$y_recorded, !is.na(header$y_rec))
-  expect_identical(match("y_recorded", names(flat)), match("y_sd", names(flat)) + 1L)
+  expect_identical(flat$y_source == "recorded", !is.na(header$y_rec))
+  known <- !is.na(header$y_rec)
+  expect_equal(flat$y_m[known], header$y_rec[known])
+  expect_equal(flat$y_m[!known], flat$y_m_model[!known])
+  expect_true(all(flat$y_method[!known] == "resolve"))
+
 
   # The single-model path over one member's predictions.
   member <- file.path(root, suite$manifest()$targets[[2]]$members[[1]]$file)
@@ -325,8 +329,8 @@ test_that("a plot with no recognised species is not imputed", {
   expect_true(all(is.na(preds$targets$y$members[a, ])))
   flat <- as.data.frame(preds)
   expect_true(is.na(flat$hab[a]))
-  expect_false(flat$hab_imputed[a])
-  expect_true(flat$y_imputed[1])
+  expect_equal(flat$hab_source[a], "missing")
+  expect_equal(flat$y_source[1], "imputed")
 
   fitted <- suppressMessages(resolve.predict.suite(
     suite, species = species, header = header,

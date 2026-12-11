@@ -40,7 +40,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">RESOLVE</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -137,13 +137,13 @@ table the imputed values are written as.</p>
 </div>
 <p>A <em>model suite</em> is a directory holding a manifest,
 <code>manifest.json</code>, and the checkpoints it names. Each target of
-the suite is imputed by several <em>members</em>, the same recipe
-trained under different seeds, and the suite reports for each plot the
-members’ combined imputed value beside how far the members agree. The
-examples on this page run in order: they train two members for each of
-two targets on the survey that ships with the R package, release them as
-a suite and score it. <a href="prediction.html">Imputing new plots</a>
-covers scoring a released suite.</p>
+the suite is imputed by several independent <em>model fits</em> trained
+with the same settings, and the suite reports for each plot the members’
+combined imputed value beside how far the members agree. The examples on
+this page run in order: they train two members for each of two targets
+on the survey that ships with the R package, release them as a suite and
+score it. <a href="prediction.html">Imputing new plots</a> covers
+scoring a released suite.</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="im">import</span> json</span>
 <span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="im">import</span> os</span>
 <span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="im">import</span> tempfile</span>
@@ -392,7 +392,7 @@ members need.</p>
 <code>predict()</code><a class="anchor" aria-label="anchor" href="#SuitePredictor-predict"></a>
 </h3>
 <div class="sourceCode" id="cb10"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>predict(species, header<span class="op">=</span><span class="va">None</span>, columns<span class="op">=</span><span class="va">None</span>, batch_size<span class="op">=</span><span class="dv">4096</span>, keep_members<span class="op">=</span><span class="va">False</span>,</span>
-<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>        gap_fitting<span class="op">=</span><span class="va">True</span>, names<span class="op">=</span><span class="va">None</span>, max_edit_distance<span class="op">=</span><span class="dv">1</span>, terrain<span class="op">=</span><span class="va">None</span>)</span></code></pre></div>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>        gap_fitting<span class="op">=</span><span class="va">True</span>, names<span class="op">=</span><span class="va">None</span>, max_edit_distance<span class="op">=</span><span class="dv">1</span>, terrain<span class="op">=</span><span class="va">None</span>, classification_level<span class="op">=</span><span class="va">None</span>)</span></code></pre></div>
 <p>Scores plots with every loaded target and returns
 <code>SuitePredictions</code>. <code>species</code> is the species
 table, one row per record, as a data frame or a CSV path.
@@ -403,17 +403,14 @@ given it decides which plots are scored and in what order.
 of its fields, renames the contract’s columns for a table that spells
 them differently. <code>batch_size</code> is the forward chunk of each
 member; <code>keep_members</code> keeps every member’s own imputed
-value. No target column is read, except the ones
-<code>columns["recorded"]</code> names: each such target gets
-<code>recorded</code> (<code>True</code> where the plot records it) and
-is fitted from the dataset’s own complete plots (<a href="gap-fitting.html">Imputing a dataset’s gaps</a>), with the
-settings of <code>gap_fitting</code> (<code>True</code> for the
-defaults, a <code>GapFittingConfig</code> or a <code>dict</code> of its
-fields); <code>gap_fitting=False</code> fits nothing and adds a
-<code>&lt;target&gt;_recorded</code> column to <code>to_pandas</code>
-instead. With <code>terrain</code> (<code>"field"</code> or
-<code>True</code>, <code>"columns"</code>, a <code>dict</code> of
-<code>source</code>, <code>grids</code> and <code>device</code>, or a
+value. Columns named in <code>columns["recorded"]</code> supply the
+recorded values. Recognised archive headers can also supply them. With
+<code>gap_fitting=False</code>, eligible gaps use the raw ensemble
+prediction. A fixed gap method can be set with
+<code>gap_fitting={"candidates": "local_constant"}</code>. With
+<code>terrain</code> (<code>"field"</code> or <code>True</code>,
+<code>"columns"</code>, a <code>dict</code> of <code>source</code>,
+<code>grids</code> and <code>device</code>, or a
 <code>SuiteTerrainOptions</code>), every target the manifest gives a
 terrain correction is corrected by an elevation model read at the plots
 (<a href="terrain-correction.html">Correcting altitude and slope with an
@@ -461,21 +458,12 @@ reads no coordinates may still name <code>latitude</code> and
 <code>to_pandas()</code><a class="anchor" aria-label="anchor" href="#SuitePredictions-to_pandas"></a>
 </h3>
 <div class="sourceCode" id="cb13"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a>to_pandas(probabilities<span class="op">=</span><span class="va">False</span>)</span></code></pre></div>
-<p>One row per plot, with the columns
-<code>resolve predict --suite</code> writes
-(<code>suite_prediction_columns</code>): <code>plot_id</code>, then per
-target the imputed value, its dispersion and the four recognition
-columns. A vote writes the class label under the target’s name,
-<code>&lt;target&gt;_code</code> and
-<code>&lt;target&gt;_agreement</code>, and with
-<code>probabilities</code> a
-<code>&lt;target&gt;_prob_&lt;class&gt;</code> column per class. A mean
-writes <code>&lt;target&gt;_sd</code>, a circular mean
-<code>&lt;target&gt;_circular_sd</code>, a spherical mean
-<code>&lt;target&gt;_latitude</code>,
-<code>&lt;target&gt;_longitude</code> and
-<code>&lt;target&gt;_spread_km</code>. With kept members each adds
-<code>&lt;target&gt;_seed&lt;N&gt;</code>.</p>
+<p>The plain variables contain recorded values and eligible estimates.
+Their <code>_source</code> columns report the origin.
+<code>scored.tables["columns"]</code> gives the definition of each
+column and <code>scored.tables["methods"]</code> gives the model fits,
+method choices and validation errors. Write all three tables with
+<code>scored.write("resolve.zip")</code>.</p>
 <div class="sourceCode" id="cb14"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a>table <span class="op">=</span> scored.to_pandas()</span>
 <span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a>table.columns.tolist()</span></code></pre></div>
 </div>
@@ -489,7 +477,7 @@ writes <code>&lt;target&gt;_sd</code>, a circular mean
 <li><p><code>name</code>, <code>task</code>, <code>combine</code>,
 <code>status</code>, <code>limit</code>, <code>units</code>,
 <code>class_names</code> (a vote’s labels in code order) and
-<code>member_seeds</code>.</p></li>
+<code>fit_ids</code>.</p></li>
 <li><p><code>value</code>: the combined imputed value: an int64 class
 code for a vote; a number in the target’s units for a mean, or a bearing
 in <code>[0, period)</code> for a circular mean, each
@@ -525,10 +513,8 @@ the terrain-corrected value are <code>NaN</code> there, a class code
 with gap fitting, the fitted values, the method per plot and the report
 (<a href="python-gap-fitting.html#GapFit"><code>GapFit</code></a>).</p></li>
 </ul>
-<p>None of these is combined into a single level of support, and none is
-a calibrated interval: the spread across seeds measures how much the
-members disagree, which is a different quantity from how far the
-combined imputed value lies from the truth.</p>
+<p>Spread measures variation among the model fits. Estimating prediction
+error requires plots with recorded values.</p>
 <div class="sourceCode" id="cb15"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a>habitat <span class="op">=</span> scored.target(<span class="st">"habitat"</span>)</span>
 <span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a>habitat.agreement[:<span class="dv">5</span>]</span>
 <span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a>scored.target(<span class="st">"elevation"</span>).dispersion[:<span class="dv">5</span>]</span></code></pre></div>
@@ -539,10 +525,10 @@ combined imputed value lies from the truth.</p>
 </h2>
 <div class="sourceCode" id="cb16"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a>suite_prediction_columns(predictions, probabilities<span class="op">=</span><span class="va">False</span>)</span></code></pre></div>
 <p>The imputed values as <code>(column name, values)</code> pairs, one
-value per plot: the table <code>SuitePredictions.to_pandas</code> and
-the command line write. Labels and plot identifiers are lists of
-<code>str</code>, class codes int64 tensors, every other column a
-float32 tensor, <code>NaN</code> where undefined.</p>
+value per plot: the detailed model table used by the command line.
+Labels and plot identifiers are lists of <code>str</code>, class codes
+int64 tensors, every other column a float32 tensor, <code>NaN</code>
+where undefined.</p>
 </div>
 <div class="section level2">
 <h2 id="CombinedPrediction">

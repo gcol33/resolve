@@ -100,6 +100,7 @@
 #include <limits>
 #include <optional>
 #include <string>
+#include <map>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -136,6 +137,9 @@ struct GapFittingConfig {
     // Complete plots whose out-of-fold distances are compared with the gaps'
     // for each candidate layout (all of them when there are fewer).
     int64_t matching_sample = 1000;
+    // A fixed method for "located", "unlocated", or a target-qualified group.
+    std::map<std::string, std::string> fixed_methods;
+    [[nodiscard]] std::string fixed_method(const std::string& target, const std::string& group) const;
 
     // Throws std::invalid_argument naming the first problem.
     void validate() const;
@@ -211,6 +215,7 @@ struct GapFoldLayout {
 
 // The choice made for one group of gaps.
 struct GapGroupChoice {
+    double raw_model_cv_error = std::numeric_limits<double>::quiet_NaN();
     std::string group;  // "located" (gaps with coordinates) or "unlocated"
     int64_t n_complete = 0;  // complete plots the choice was judged on
     int64_t n_gaps = 0;

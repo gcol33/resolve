@@ -428,6 +428,7 @@ RESOLVE_DEFINE_FIELD_REGISTRY(SpatialBlockConfig, RESOLVE_SPATIAL_BLOCK_CONFIG_F
 RESOLVE_DEFINE_FIELD_REGISTRY(RetrievalConfig, RESOLVE_RETRIEVAL_CONFIG_FIELDS)
 
 #define RESOLVE_GAP_FITTING_CONFIG_FIELDS(F) \
+    F(fixed_methods,   "")                   \
     F(candidates,      "")                   \
     F(k_grid,          "")                   \
     F(spatial,         "")                   \

@@ -85,7 +85,7 @@ GISCO.
           <label class="form-check-label" id="terrain-option" hidden><input class="form-check-input" type="checkbox"
             id="o-terrain" checked> Terrain correction of altitude and slope</label>
           <label class="form-check-label" id="gaps-option" hidden><input class="form-check-input" type="checkbox"
-            id="o-gaps" checked> Calibrate imputed values to input data</label>
+            id="o-gaps" checked> Fit gaps using recorded plots</label>
         </div>
         <div class="actions">
           <button type="button" class="btn btn-primary" id="run" disabled>Impute</button>
@@ -93,6 +93,7 @@ GISCO.
             id="o-workers" min="1" max="16" step="1"></label>
           <span id="status" class="small text-body-secondary" role="status"></span>
         </div>
+        <div class="run-progress">
         <div id="busy" class="mt-2" hidden>
           <div class="busy-line small">
             <span><svg id="busy-pulse" viewBox="-6 -6 12 12" aria-hidden="true"><path
@@ -103,6 +104,7 @@ GISCO.
                aria-valuemax="100"><div class="progress-bar" id="busy-bar"></div></div>
         </div>
         <p id="download-status" class="small text-body-secondary mt-2 mb-0"></p>
+        </div>
       </div>
     </div>
 
@@ -153,7 +155,7 @@ GISCO.
       <div class="card mt-3">
         <div class="card-body">
           <div class="tablehead">
-            <p class="card-title h5 mb-0">Imputed values</p>
+            <p class="card-title h5 mb-0">Plot values</p>
             <nav class="pager" id="pager" aria-label="Table pages" hidden>
               <span id="pager-range" class="small text-body-secondary" aria-live="polite"></span>
               <div class="btn-group btn-group-sm">
@@ -164,9 +166,11 @@ GISCO.
               </div>
             </nav>
           </div>
+          <p class="small" id="column-help" aria-live="polite"></p>
           <div class="tablewrap"><table class="table table-sm table-hover mb-0" id="table"></table></div>
+          <p class="small mt-3">Use the plain variable columns for your plot table. Each <code>_source</code> column marks recorded, imputed and missing values. Open <code>methods.csv</code> for the models, gap methods and validation errors.</p>
           <div class="actions">
-            <button type="button" class="btn btn-outline-primary btn-sm" id="download" disabled>Download all imputed values (CSV)</button>
+            <button type="button" class="btn btn-outline-primary btn-sm" id="download" disabled>Download results (ZIP)</button>
           </div>
           <p class="not-imputed small mt-3 mb-0" id="not-imputed" role="status" hidden></p>
           <ul class="warn small text-body-secondary" id="gaps" hidden></ul>
@@ -179,10 +183,9 @@ GISCO.
     </div>
 
     <div class="notes small text-body-secondary mt-4">
-      <p>Each variable is imputed by five models, trained in the same way from different random starting points
-      (seeds), and the page combines their five values: habitat by majority vote (seed agreement is the share of
-      the five naming the habitat), numeric variables by their mean and standard deviation, and location by the
-      spherical mean and the median distance of the five from it.</p>
+      <p>Each variable uses five model fits. Habitat is chosen by vote, numeric predictions are averaged,
+      and location uses the spherical mean. The dictionary in columns.csv explains the agreement measures.
+      Alliance names and parent codes follow the <a href="https://floraveg.eu/download/">FloraVeg EuroVegChecklist, version 4</a>.</p>
       <p>Altitude and slope can also be corrected with an elevation model (Copernicus GLO-30). The correction weighs
       the imputed value against the elevation model's value at the plot and over the square kilometre around it,
       depending on the plot's location uncertainty, the spread of the five values and how many of the plot's

@@ -62,6 +62,8 @@ Several trained models released as one directory and scored together.
   : Seal a Model Suite Being Built
 - [`resolve.predict.suite()`](https://gillescolling.com/resolve/reference/resolve.predict.suite.md)
   : Predict With a Model Suite
+- [`resolve.write_output()`](https://gillescolling.com/resolve/reference/resolve.write_output.md)
+  : Write Completed Plot Values and Their Dictionary and Methods
 - [`as.data.frame(`*`<resolve_suite_predictions>`*`)`](https://gillescolling.com/resolve/reference/as.data.frame.resolve_suite_predictions.md)
   : Flatten Suite Predictions to One Row per Plot
 

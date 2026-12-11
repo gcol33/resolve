@@ -1,3 +1,4 @@
+#include <filesystem>
 // Model suites (suite.hpp): the manifest, the suite predictor, its results, the
 // combination rules and the species recognition report.
 
@@ -79,6 +80,8 @@ resolve::json::Value py_to_json_object(nb::handle h, const char* what) {
 }  // namespace
 
 void register_suite(nb::module_& m) {
+    const auto package = nb::module_::import_("resolve_core");
+    const auto schema_path = std::filesystem::path(nb::cast<std::string>(package.attr("__file__"))).parent_path() / "output.json";
     using namespace resolve;
 
     // --- manifest -----------------------------------------------------------
@@ -389,7 +392,7 @@ void register_suite(nb::module_& m) {
         .def_ro("units", &SuiteTargetPrediction::units)
         .def_ro("dispersion_units", &SuiteTargetPrediction::dispersion_units)
         .def_ro("class_names", &SuiteTargetPrediction::class_names)
-        .def_ro("member_seeds", &SuiteTargetPrediction::member_seeds)
+        .def_ro("fit_ids", &SuiteTargetPrediction::member_seeds)
         .def_prop_ro("value", [](const SuiteTargetPrediction& t) { return tensor_or_none(t.value); })
         .def_prop_ro("agreement", [](const SuiteTargetPrediction& t) { return tensor_or_none(t.agreement); })
         .def_prop_ro("probabilities",
@@ -413,6 +416,7 @@ void register_suite(nb::module_& m) {
                 "written (SpeciesNameReport).");
 
     nb::class_<SuitePredictions>(m, "SuitePredictions")
+        .def_prop_ro("_output", [](const SuitePredictions& p) { return json_to_py(p.output); })
         .def_ro("plot_ids", &SuitePredictions::plot_ids)
         .def_ro("targets", &SuitePredictions::targets)
         .def("target", &SuitePredictions::target, nb::arg("name"), nb::rv_policy::copy);
@@ -484,8 +488,10 @@ void register_suite(nb::module_& m) {
              [](SuitePredictor& s, const std::string& species_path, const std::string& header_path,
                 const SuiteColumns& columns, int64_t batch_size, bool keep_members,
                 std::optional<GapFittingConfig> gap_fitting, std::optional<SpeciesNames> names,
-                std::optional<SuiteTerrainOptions> terrain) {
+                std::optional<SuiteTerrainOptions> terrain, std::string output_schema, int classification_level) {
                  SuitePredictOptions options;
+                 options.output_schema = std::move(output_schema);
+                 options.classification_level = classification_level;
                  options.columns = columns;
                  options.batch_size = batch_size;
                  options.keep_members = keep_members;
@@ -498,7 +504,7 @@ void register_suite(nb::module_& m) {
              nb::arg("species_path"), nb::arg("header_path") = "",
              nb::arg("columns") = SuiteColumns{}, nb::arg("batch_size") = 4096,
              nb::arg("keep_members") = false, nb::arg("gap_fitting").none() = GapFittingConfig{},
-             nb::arg("names") = nb::none(), nb::arg("terrain") = nb::none())
+             nb::arg("names") = nb::none(), nb::arg("terrain") = nb::none(), nb::arg("output_schema") = schema_path.string(), nb::arg("classification_level") = 0)
         .def("predict_columns",
              [](SuitePredictor& s, std::vector<std::string> species_names,
                 std::vector<std::vector<std::string>> species_columns,
@@ -506,11 +512,13 @@ void register_suite(nb::module_& m) {
                 std::optional<std::vector<std::vector<std::string>>> header_columns,
                 const SuiteColumns& columns, int64_t batch_size, bool keep_members,
                 std::optional<GapFittingConfig> gap_fitting, std::optional<SpeciesNames> names,
-                std::optional<SuiteTerrainOptions> terrain) {
+                std::optional<SuiteTerrainOptions> terrain, std::string output_schema, int classification_level) {
                  if (header_names.has_value() != header_columns.has_value()) {
                      throw std::invalid_argument("pass header_names and header_columns together");
                  }
                  SuitePredictOptions options;
+                 options.output_schema = std::move(output_schema);
+                 options.classification_level = classification_level;
                  options.columns = columns;
                  options.batch_size = batch_size;
                  options.keep_members = keep_members;
@@ -527,7 +535,7 @@ void register_suite(nb::module_& m) {
              nb::arg("header_names") = nb::none(), nb::arg("header_columns") = nb::none(),
              nb::arg("columns") = SuiteColumns{}, nb::arg("batch_size") = 4096,
              nb::arg("keep_members") = false, nb::arg("gap_fitting").none() = GapFittingConfig{},
-             nb::arg("names") = nb::none(), nb::arg("terrain") = nb::none(),
+             nb::arg("names") = nb::none(), nb::arg("terrain") = nb::none(), nb::arg("output_schema") = schema_path.string(), nb::arg("classification_level") = 0,
              "Low-level entry point over string columns; SuitePredictor.predict wraps it "
              "for pandas DataFrames.");
 }

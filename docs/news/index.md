@@ -1,5 +1,41 @@
 # Changelog
 
+## resolveR 1.5.0
+
+### Breaking change: plot output
+
+The browser download, R suite predictions and Python suite predictions
+share three tables. Join `plots.csv` by `PlotObservationID`. The plain
+variable columns keep recorded values and fill eligible gaps.
+`columns.csv` defines the columns in this run. `methods.csv` lists the
+model fits, selected gap method and cross-validation errors for each
+target and group. Empty cells denote unavailable values. An imputed
+survey year can be fractional.
+
+| Previous browser or suite column | New column |
+|----|----|
+| Altitude (m), calibrated; Slope (degrees), calibrated | `altitude_m`, `slope_deg` |
+| Plot area (m²), calibrated; Survey year (years), calibrated | `plot_area_m2`, `survey_year` |
+| Altitude (m); Slope (degrees); Plot area (m²); Survey year (years) | `altitude_m_model`, `slope_deg_model`, `plot_area_m2_model`, `survey_year_model` |
+| Numeric seed SD | `<value>_fits_sd` |
+| Imputed latitude, calibrated; Imputed longitude, calibrated | `latitude`, `longitude` |
+| Imputed latitude; Imputed longitude | `latitude_model`, `longitude_model` |
+| Location seed spread (km) | `location_fits_spread_km` |
+| EUNIS habitat, level N; Alliance (EuroVegChecklist) | `eunis_lN`, `alliance`, with corresponding `_name` columns |
+| Class seed agreement; class probability | `<class>_fits_agree`, `<class>_probability` |
+| Target source or recorded flag; suite `<target>_recorded` | `<variable>_source` |
+| Suite `<target>_fitted`; `<target>_fit_method` | Plain value column; `<variable>_method` for imputed rows |
+| Species recognised (share of cover); Imputed | `species_recognised_share`, `model_eligible` |
+| Terrain corrected; elevation model; elevation model over 1 km | `<value>_terrain`, `<value>_dem`, `<value>_dem_1km` |
+| Suite `plot_id` | `PlotObservationID` |
+| Detailed suite `<target>_seedN`; target `member_seeds` | `<target>_fitN`; `fit_ids` |
+
+Recorded coordinate pairs carry their uploaded uncertainty in metres.
+Habitat and alliance keep recorded assignments. A recorded parent
+restricts votes to its descendants. The browser offers a gap method per
+variable and group with errors from the upload. A fixed method’s
+reported procedure error comes from its held-out predictions.
+
 ## resolveR 1.4.1
 
 ### Fixed

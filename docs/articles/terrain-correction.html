@@ -40,7 +40,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">RESOLVE</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -57,7 +57,7 @@
     <li><a class="dropdown-item" href="../articles/python-reference.html">Python reference</a></li>
   </ul>
 </li>
-<li class="active nav-item dropdown">
+<li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><h6 class="dropdown-header" data-toc-skip>Workflows</h6></li>
@@ -247,7 +247,7 @@ altitude (20 degrees for slope).</p>
 <span>                                        uncertainty <span class="op">=</span> <span class="va">new_plots</span><span class="op">$</span><span class="va">uncertainty</span>,</span>
 <span>                                        spread <span class="op">=</span> <span class="va">new_plots</span><span class="op">$</span><span class="va">spread</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">corrected</span><span class="op">$</span><span class="va">corrected</span> <span class="op">-</span> <span class="va">new_plots</span><span class="op">$</span><span class="va">altitude</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 8.95824</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 8.960352</span></span></code></pre></div>
 <div class="sourceCode" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="im">import</span> os, tempfile</span>
 <span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a></span>
 <span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>cfg <span class="op">=</span> rc.TerrainCorrectionConfig()</span>
@@ -280,7 +280,7 @@ is coarse.</p>
 <span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>    m <span class="op">=</span> (u <span class="op">&gt;</span> lo) <span class="op">&amp;</span> (u <span class="op">&lt;=</span> hi)</span>
 <span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a>    <span class="bu">print</span>(label, np.<span class="bu">round</span>(w[m].mean(axis<span class="op">=</span><span class="dv">0</span>), <span class="dv">2</span>))</span>
 <span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a><span class="co">#&gt; up to 10 m [0.14 0.84 0.01]</span></span>
-<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a><span class="co">#&gt; 10-100 m [0.22 0.76 0.01]</span></span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a><span class="co">#&gt; 10-100 m [0.22 0.76 0.02]</span></span>
 <span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a><span class="co">#&gt; 100 m-1 km [0.37 0.62 0.02]</span></span>
 <span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a><span class="co">#&gt; over 1 km [0.49 0.5  0.01]</span></span></code></pre></div>
 </div>
@@ -301,7 +301,7 @@ corrects every target it ships a correction for:</p>
 <span>  columns <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>terrain <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>elevation <span class="op">=</span> <span class="st">"dem_elevation"</span>, slope <span class="op">=</span> <span class="st">"dem_slope"</span>,</span>
 <span>                                uncertainty <span class="op">=</span> <span class="st">"coordinate_uncertainty_m"</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  terrain <span class="op">=</span> <span class="st">"columns"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">preds</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"altitude"</span>, <span class="st">"altitude_terrain"</span>, <span class="st">"altitude_terrain_w_dem"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">preds</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"altitude_m"</span>, <span class="st">"altitude_m_terrain"</span>, <span class="st">"altitude_m_dem"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span></code></pre></div>
 <p><code><a href="../reference/resolve.terrain_descriptors.html">resolve.terrain_descriptors()</a></code> reads the four descriptors
 from elevation grids on disk (a <code>tiles.json</code> and its tiles)
 or from a terrain field file, at any coordinates.</p>

@@ -52,11 +52,8 @@ const CANDIDATES = [
   { method: 6, combination: "least_squares", reads: [true, true] },
 ];
 
-// Where a plot's calibrated value comes from: its own record or the fit.
-// A plot lacking the value whose raw prediction is not finite: not imputed.
+// A gap without a finite raw prediction has no fitted value.
 export const GAP_NOT_IMPUTED = -2;
-export const gapSource = (code) =>
-  (code === GAP_RECORDED ? "recorded" : code === GAP_NOT_IMPUTED ? "not imputed" : "imputed");
 
 // The chosen method in words, with the k it chose per neighbour kind
 // ([kind, k] pairs, as in the report) and the centre the scale takes.
@@ -782,13 +779,28 @@ function neighbourRows(lists, index) {
 // Cross-validation
 // ---------------------------------------------------------------------------
 
-// Element-wise: m's value where finite, else the fallback's (rows, or one row).
-function orFallback(m, fallback, oneRow = false) {
+// A held-out row with incomplete predictors receives its training fold's centre.
+function orFallback(m, fallback) {
   const out = rowsOf(m.n, m.d);
-  for (let i = 0; i < m.v.length; i++) {
-    out.v[i] = Number.isFinite(m.v[i]) ? m.v[i] : oneRow ? fallback[i % m.d] : fallback.v[i];
+  for (let i = 0; i < m.n; i++) {
+    const row = rowFinite(m, i) ? m : fallback;
+    out.v.set(row.v.subarray(i * m.d, (i + 1) * m.d), i * m.d);
   }
   return out;
+}
+
+// A gap with incomplete predictors receives the local centre in every dimension.
+export function applyGapMethod(prediction, centre, plots, method) {
+  const query = rowsOf(prediction.n, prediction.d), used = new Int32Array(prediction.n);
+  for (const q of plots) {
+    const available = rowFinite(prediction, q);
+    used[q] = available ? method : 0;
+    for (let j = 0; j < prediction.d; j++) {
+      const i = q * prediction.d + j;
+      query.v[i] = available ? prediction.v[i] : centre[j];
+    }
+  }
+  return { query, used };
 }
 
 // One cross-validation over the training plots (rows of the complete plots)
@@ -872,13 +884,13 @@ class CrossValidation {
     const neighbours = terms.filter(Boolean).map((t) => t.choice);
     const usable = [];
     for (const spec of CANDIDATES) {
-      const asked = !this.config.candidates || this.config.candidates.includes(GAP_METHODS[spec.method]);
+      const asked = !Array.isArray(this.config.candidates) || this.config.candidates.includes(GAP_METHODS[spec.method]);
       if (!asked) continue;
       if (spec.reads[SPATIAL] && !this.split.spatialAxis) continue;
       if (spec.reads.some((r, kind) => r && !terms[kind])) continue;
       usable.push({ spec, fit: this.fit(spec, terms) });
     }
-    const plane = this.split.plane, d = this.truth.d, nQ = this.run.queryRaw.n;
+    const plane = this.split.plane;
     const results = groups.map((group) => {
       const truth = pick(this.truth, group.judged);
       const fallback = pick(this.constantTrain, group.judged);
@@ -887,6 +899,8 @@ class CrossValidation {
       let best = null, bestError = NaN;
       for (const u of usable) {
         if (u.spec.reads[SPATIAL] && !group.spatial) continue;
+        const fixed = this.config.candidates?.[group.name];
+        if (fixed && fixed !== GAP_METHODS[u.spec.method]) continue;
         const error = plane.aggregate(plane.errors(orFallback(pick(u.fit.train, group.judged), fallback), truth));
         choice.cv_error.push([u.spec.method, error]);
         if (!best || error < bestError) { best = u; bestError = error; }
@@ -897,10 +911,7 @@ class CrossValidation {
       }
       Object.assign(choice, { method: best.spec.method, coefficients: best.fit.coefficients, n_fitted: best.fit.nFitted,
                               k: best.fit.k });
-      const filled = orFallback(best.fit.query, this.centre, true);
-      const query = rowsOf(nQ, d);
-      for (const q of group.predicted) for (let j = 0; j < d; j++) query.v[q * d + j] = filled.v[q * d + j];
-      return { choice, query };
+      return { choice, ...applyGapMethod(best.fit.query, this.centre, group.predicted, choice.method) };
     });
     return { neighbours, groups: results };
   }
@@ -1031,7 +1042,7 @@ export async function fitGaps(target, raw, recorded, plots, options = {}) {
 
   const testRows = rowsOf(nTest, split.truthCal.d);
   const testMethod = new Int32Array(nTest).fill(GAP_RECORDED);
-  chosen.groups.forEach(({ choice, query }, g) => {
+  chosen.groups.forEach(({ choice, query, used }, g) => {
     const scored = range(nCal).filter((i) => rowFinite(estimate[g], i));
     choice.n_estimated = scored.length;
     if (scored.length) choice.estimated_error = plane.aggregate(plane.errors(pick(estimate[g], scored), pick(split.truthCal, scored)));
@@ -1045,7 +1056,7 @@ export async function fitGaps(target, raw, recorded, plots, options = {}) {
     for (let q = 0; q < nTest; q++) {
       if (!rowFinite(query, q)) continue;
       for (let j = 0; j < query.d; j++) testRows.v[q * query.d + j] = query.v[q * query.d + j];
-      testMethod[q] = choice.method;
+      testMethod[q] = used[q];
     }
     report.groups.push(choice);
   });

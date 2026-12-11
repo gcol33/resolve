@@ -1,0 +1,934 @@
+{
+  "columns": [
+    {
+      "target": "_",
+      "role": "id",
+      "name": "PlotObservationID",
+      "label": "Plot ID",
+      "unit": "",
+      "definition": "Plot identifier from the upload. Use it to join these results to your records.",
+      "group": "id",
+      "condition": "Always"
+    },
+    {
+      "target": "altitude",
+      "role": "value",
+      "name": "altitude_m",
+      "label": "Altitude",
+      "unit": "m",
+      "definition": "Recorded value where available. Eligible gaps use the method listed for the plot.",
+      "group": "value",
+      "condition": "Target included"
+    },
+    {
+      "target": "slope",
+      "role": "value",
+      "name": "slope_deg",
+      "label": "Slope",
+      "unit": "degrees",
+      "definition": "Recorded value where available. Eligible gaps use the method listed for the plot.",
+      "group": "value",
+      "condition": "Target included"
+    },
+    {
+      "target": "area",
+      "role": "value",
+      "name": "plot_area_m2",
+      "label": "Plot area",
+      "unit": "m2",
+      "definition": "Recorded value where available. Eligible gaps use the method listed for the plot.",
+      "group": "value",
+      "condition": "Target included"
+    },
+    {
+      "target": "year",
+      "role": "value",
+      "name": "survey_year",
+      "label": "Survey year",
+      "unit": "years",
+      "definition": "Recorded value where available. Eligible gaps use the method listed for the plot. An imputed survey year can be fractional.",
+      "group": "value",
+      "condition": "Target included"
+    },
+    {
+      "target": "location",
+      "role": "latitude",
+      "name": "latitude",
+      "label": "Latitude",
+      "unit": "degrees",
+      "definition": "WGS84 latitude in decimal degrees. A complete recorded pair takes priority. Eligible missing pairs are estimated together.",
+      "group": "value",
+      "condition": "Target included"
+    },
+    {
+      "target": "location",
+      "role": "longitude",
+      "name": "longitude",
+      "label": "Longitude",
+      "unit": "degrees",
+      "definition": "WGS84 longitude in decimal degrees. A complete recorded pair takes priority. Eligible missing pairs are estimated together.",
+      "group": "value",
+      "condition": "Target included"
+    },
+    {
+      "target": "eunis_l1",
+      "role": "value",
+      "name": "eunis_l1",
+      "label": "EUNIS habitat at level 1",
+      "unit": "",
+      "definition": "Recorded EUNIS habitat at level 1 code where available. For eligible gaps, the code receiving the most model votes within any recorded parent.",
+      "group": "value",
+      "condition": "Target included"
+    },
+    {
+      "target": "eunis_l1",
+      "role": "name",
+      "name": "eunis_l1_name",
+      "label": "EUNIS habitat at level 1 name",
+      "unit": "",
+      "definition": "Published name for the code shown, where available.",
+      "group": "value",
+      "condition": "Target included"
+    },
+    {
+      "target": "eunis_l2",
+      "role": "value",
+      "name": "eunis_l2",
+      "label": "EUNIS habitat at level 2",
+      "unit": "",
+      "definition": "Recorded EUNIS habitat at level 2 code where available. For eligible gaps, the code receiving the most model votes within any recorded parent.",
+      "group": "value",
+      "condition": "Target included"
+    },
+    {
+      "target": "eunis_l2",
+      "role": "name",
+      "name": "eunis_l2_name",
+      "label": "EUNIS habitat at level 2 name",
+      "unit": "",
+      "definition": "Published name for the code shown, where available.",
+      "group": "value",
+      "condition": "Target included"
+    },
+    {
+      "target": "eunis_l3",
+      "role": "value",
+      "name": "eunis_l3",
+      "label": "EUNIS habitat at level 3",
+      "unit": "",
+      "definition": "Recorded EUNIS habitat at level 3 code where available. For eligible gaps, the code receiving the most model votes within any recorded parent.",
+      "group": "value",
+      "condition": "Target included"
+    },
+    {
+      "target": "eunis_l3",
+      "role": "name",
+      "name": "eunis_l3_name",
+      "label": "EUNIS habitat at level 3 name",
+      "unit": "",
+      "definition": "Published name for the code shown, where available.",
+      "group": "value",
+      "condition": "Target included"
+    },
+    {
+      "target": "alliance",
+      "role": "value",
+      "name": "alliance",
+      "label": "EuroVegChecklist alliance",
+      "unit": "",
+      "definition": "Recorded EuroVegChecklist alliance code where available. For eligible gaps, the code receiving the most model votes within any recorded parent.",
+      "group": "value",
+      "condition": "Target included"
+    },
+    {
+      "target": "alliance",
+      "role": "name",
+      "name": "alliance_name",
+      "label": "EuroVegChecklist alliance name",
+      "unit": "",
+      "definition": "Published name for the code shown, where available.",
+      "group": "value",
+      "condition": "Target included"
+    },
+    {
+      "target": "altitude",
+      "role": "source",
+      "name": "altitude_source",
+      "label": "Altitude source",
+      "unit": "",
+      "definition": "Origin of the value. Recorded means supplied by the plot record, imputed means estimated, and missing means unavailable.",
+      "group": "provenance",
+      "condition": "Target included"
+    },
+    {
+      "target": "altitude",
+      "role": "method",
+      "name": "altitude_method",
+      "label": "Altitude method",
+      "unit": "",
+      "definition": "Method used for this plot. See methods.csv for its description. Blank for recorded or missing values.",
+      "group": "provenance",
+      "condition": "Target included"
+    },
+    {
+      "target": "slope",
+      "role": "source",
+      "name": "slope_source",
+      "label": "Slope source",
+      "unit": "",
+      "definition": "Origin of the value. Recorded means supplied by the plot record, imputed means estimated, and missing means unavailable.",
+      "group": "provenance",
+      "condition": "Target included"
+    },
+    {
+      "target": "slope",
+      "role": "method",
+      "name": "slope_method",
+      "label": "Slope method",
+      "unit": "",
+      "definition": "Method used for this plot. See methods.csv for its description. Blank for recorded or missing values.",
+      "group": "provenance",
+      "condition": "Target included"
+    },
+    {
+      "target": "area",
+      "role": "source",
+      "name": "plot_area_source",
+      "label": "Plot area source",
+      "unit": "",
+      "definition": "Origin of the value. Recorded means supplied by the plot record, imputed means estimated, and missing means unavailable.",
+      "group": "provenance",
+      "condition": "Target included"
+    },
+    {
+      "target": "area",
+      "role": "method",
+      "name": "plot_area_method",
+      "label": "Plot area method",
+      "unit": "",
+      "definition": "Method used for this plot. See methods.csv for its description. Blank for recorded or missing values.",
+      "group": "provenance",
+      "condition": "Target included"
+    },
+    {
+      "target": "year",
+      "role": "source",
+      "name": "survey_year_source",
+      "label": "Survey year source",
+      "unit": "",
+      "definition": "Origin of the value. Recorded means supplied by the plot record, imputed means estimated, and missing means unavailable.",
+      "group": "provenance",
+      "condition": "Target included"
+    },
+    {
+      "target": "year",
+      "role": "method",
+      "name": "survey_year_method",
+      "label": "Survey year method",
+      "unit": "",
+      "definition": "Method used for this plot. See methods.csv for its description. Blank for recorded or missing values.",
+      "group": "provenance",
+      "condition": "Target included"
+    },
+    {
+      "target": "location",
+      "role": "source",
+      "name": "location_source",
+      "label": "Location source",
+      "unit": "",
+      "definition": "Origin of the value. Recorded means supplied by the plot record, imputed means estimated, and missing means unavailable.",
+      "group": "provenance",
+      "condition": "Target included"
+    },
+    {
+      "target": "location",
+      "role": "method",
+      "name": "location_method",
+      "label": "Location method",
+      "unit": "",
+      "definition": "Method used for this plot. See methods.csv for its description. Blank for recorded or missing values.",
+      "group": "provenance",
+      "condition": "Target included"
+    },
+    {
+      "target": "location",
+      "role": "uncertainty",
+      "name": "location_uncertainty_m",
+      "label": "Recorded location uncertainty",
+      "unit": "m",
+      "definition": "Location uncertainty in metres supplied for the recorded coordinate pair. Blank for unknown uncertainty and imputed positions.",
+      "group": "provenance",
+      "condition": "Recorded uncertainty field mapped"
+    },
+    {
+      "target": "eunis_l1",
+      "role": "source",
+      "name": "eunis_l1_source",
+      "label": "EUNIS habitat at level 1 source",
+      "unit": "",
+      "definition": "Origin of the value. Recorded means supplied by the plot record, imputed means estimated, and missing means unavailable.",
+      "group": "provenance",
+      "condition": "Target included"
+    },
+    {
+      "target": "eunis_l2",
+      "role": "source",
+      "name": "eunis_l2_source",
+      "label": "EUNIS habitat at level 2 source",
+      "unit": "",
+      "definition": "Origin of the value. Recorded means supplied by the plot record, imputed means estimated, and missing means unavailable.",
+      "group": "provenance",
+      "condition": "Target included"
+    },
+    {
+      "target": "eunis_l3",
+      "role": "source",
+      "name": "eunis_l3_source",
+      "label": "EUNIS habitat at level 3 source",
+      "unit": "",
+      "definition": "Origin of the value. Recorded means supplied by the plot record, imputed means estimated, and missing means unavailable.",
+      "group": "provenance",
+      "condition": "Target included"
+    },
+    {
+      "target": "alliance",
+      "role": "source",
+      "name": "alliance_source",
+      "label": "EuroVegChecklist alliance source",
+      "unit": "",
+      "definition": "Origin of the value. Recorded means supplied by the plot record, imputed means estimated, and missing means unavailable.",
+      "group": "provenance",
+      "condition": "Target included"
+    },
+    {
+      "target": "altitude",
+      "role": "model",
+      "name": "altitude_m_model",
+      "label": "Altitude model prediction",
+      "unit": "m",
+      "definition": "Mean of the model fits in output units before gap fitting or terrain correction.",
+      "group": "diagnostic",
+      "condition": "Model ran"
+    },
+    {
+      "target": "altitude",
+      "role": "spread",
+      "name": "altitude_m_fits_sd",
+      "label": "Altitude fit SD",
+      "unit": "m",
+      "definition": "Sample standard deviation of the model fits in output units. It measures variation among fits.",
+      "group": "diagnostic",
+      "condition": "Model ran"
+    },
+    {
+      "target": "slope",
+      "role": "model",
+      "name": "slope_deg_model",
+      "label": "Slope model prediction",
+      "unit": "degrees",
+      "definition": "Mean of the model fits in output units before gap fitting or terrain correction.",
+      "group": "diagnostic",
+      "condition": "Model ran"
+    },
+    {
+      "target": "slope",
+      "role": "spread",
+      "name": "slope_deg_fits_sd",
+      "label": "Slope fit SD",
+      "unit": "degrees",
+      "definition": "Sample standard deviation of the model fits in output units. It measures variation among fits.",
+      "group": "diagnostic",
+      "condition": "Model ran"
+    },
+    {
+      "target": "area",
+      "role": "model",
+      "name": "plot_area_m2_model",
+      "label": "Plot area model prediction",
+      "unit": "m2",
+      "definition": "Mean of the model fits in output units before gap fitting or terrain correction.",
+      "group": "diagnostic",
+      "condition": "Model ran"
+    },
+    {
+      "target": "area",
+      "role": "spread",
+      "name": "plot_area_m2_fits_sd",
+      "label": "Plot area fit SD",
+      "unit": "m2",
+      "definition": "Sample standard deviation of the model fits in output units. It measures variation among fits.",
+      "group": "diagnostic",
+      "condition": "Model ran"
+    },
+    {
+      "target": "year",
+      "role": "model",
+      "name": "survey_year_model",
+      "label": "Survey year model prediction",
+      "unit": "years",
+      "definition": "Mean of the model fits in output units before gap fitting or terrain correction.",
+      "group": "diagnostic",
+      "condition": "Model ran"
+    },
+    {
+      "target": "year",
+      "role": "spread",
+      "name": "survey_year_fits_sd",
+      "label": "Survey year fit SD",
+      "unit": "years",
+      "definition": "Sample standard deviation of the model fits in output units. It measures variation among fits.",
+      "group": "diagnostic",
+      "condition": "Model ran"
+    },
+    {
+      "target": "location",
+      "role": "latitude_model",
+      "name": "latitude_model",
+      "label": "Latitude model prediction",
+      "unit": "degrees",
+      "definition": "Latitude of the spherical mean of the locations predicted by the model fits.",
+      "group": "diagnostic",
+      "condition": "Model ran"
+    },
+    {
+      "target": "location",
+      "role": "longitude_model",
+      "name": "longitude_model",
+      "label": "Longitude model prediction",
+      "unit": "degrees",
+      "definition": "Longitude of the spherical mean of the locations predicted by the model fits.",
+      "group": "diagnostic",
+      "condition": "Model ran"
+    },
+    {
+      "target": "location",
+      "role": "spread",
+      "name": "location_fits_spread_km",
+      "label": "Location fit spread",
+      "unit": "km",
+      "definition": "Median great-circle distance from the model fits' locations to their spherical mean. This measures agreement among fits. Use recorded coordinate uncertainty to assess field relocation.",
+      "group": "diagnostic",
+      "condition": "Model ran"
+    },
+    {
+      "target": "eunis_l1",
+      "role": "agreement",
+      "name": "eunis_l1_fits_agree",
+      "label": "EUNIS habitat at level 1 fit agreement",
+      "unit": "",
+      "definition": "Fraction of model fits voting for the code shown. A value of 1 means every fit chose it.",
+      "group": "diagnostic",
+      "condition": "Model ran"
+    },
+    {
+      "target": "eunis_l1",
+      "role": "probability",
+      "name": "eunis_l1_probability",
+      "label": "EUNIS habitat at level 1 probability",
+      "unit": "",
+      "definition": "Mean probability assigned to the code shown across the model fits. For a recorded parent, probabilities are conditional on that parent.",
+      "group": "diagnostic",
+      "condition": "Model ran"
+    },
+    {
+      "target": "eunis_l2",
+      "role": "agreement",
+      "name": "eunis_l2_fits_agree",
+      "label": "EUNIS habitat at level 2 fit agreement",
+      "unit": "",
+      "definition": "Fraction of model fits voting for the code shown. A value of 1 means every fit chose it.",
+      "group": "diagnostic",
+      "condition": "Model ran"
+    },
+    {
+      "target": "eunis_l2",
+      "role": "probability",
+      "name": "eunis_l2_probability",
+      "label": "EUNIS habitat at level 2 probability",
+      "unit": "",
+      "definition": "Mean probability assigned to the code shown across the model fits. For a recorded parent, probabilities are conditional on that parent.",
+      "group": "diagnostic",
+      "condition": "Model ran"
+    },
+    {
+      "target": "eunis_l3",
+      "role": "agreement",
+      "name": "eunis_l3_fits_agree",
+      "label": "EUNIS habitat at level 3 fit agreement",
+      "unit": "",
+      "definition": "Fraction of model fits voting for the code shown. A value of 1 means every fit chose it.",
+      "group": "diagnostic",
+      "condition": "Model ran"
+    },
+    {
+      "target": "eunis_l3",
+      "role": "probability",
+      "name": "eunis_l3_probability",
+      "label": "EUNIS habitat at level 3 probability",
+      "unit": "",
+      "definition": "Mean probability assigned to the code shown across the model fits. For a recorded parent, probabilities are conditional on that parent.",
+      "group": "diagnostic",
+      "condition": "Model ran"
+    },
+    {
+      "target": "alliance",
+      "role": "agreement",
+      "name": "alliance_fits_agree",
+      "label": "EuroVegChecklist alliance fit agreement",
+      "unit": "",
+      "definition": "Fraction of model fits voting for the code shown. A value of 1 means every fit chose it.",
+      "group": "diagnostic",
+      "condition": "Model ran"
+    },
+    {
+      "target": "alliance",
+      "role": "probability",
+      "name": "alliance_probability",
+      "label": "EuroVegChecklist alliance probability",
+      "unit": "",
+      "definition": "Mean probability assigned to the code shown across the model fits. For a recorded parent, probabilities are conditional on that parent.",
+      "group": "diagnostic",
+      "condition": "Model ran"
+    },
+    {
+      "target": "_",
+      "role": "share",
+      "name": "species_recognised_share",
+      "label": "Species recognised share",
+      "unit": "",
+      "definition": "Share recognised by the first target's first fit, weighted by cover for abundance models and distinct names for presence models. Missing cover counts as one. Blank when total weight is zero.",
+      "group": "diagnostic",
+      "condition": "Model ran"
+    },
+    {
+      "target": "_",
+      "role": "eligible",
+      "name": "model_eligible",
+      "label": "Model eligibility",
+      "unit": "",
+      "definition": "Whether every selected model target recognised at least one species on the plot. Partial eligibility lists the targets without recognised species.",
+      "group": "diagnostic",
+      "condition": "Model ran"
+    },
+    {
+      "target": "altitude",
+      "role": "terrain",
+      "name": "altitude_m_terrain",
+      "label": "Altitude terrain",
+      "unit": "m",
+      "definition": "Estimate from the terrain correction at the recorded coordinates. Blank where the correction was unavailable.",
+      "group": "diagnostic",
+      "condition": "Terrain computed"
+    },
+    {
+      "target": "altitude",
+      "role": "dem",
+      "name": "altitude_m_dem",
+      "label": "Altitude dem",
+      "unit": "m",
+      "definition": "Local altitude from the digital elevation model at the recorded coordinates.",
+      "group": "diagnostic",
+      "condition": "Terrain computed"
+    },
+    {
+      "target": "altitude",
+      "role": "dem_1km",
+      "name": "altitude_m_dem_1km",
+      "label": "Altitude dem 1km",
+      "unit": "m",
+      "definition": "Mean elevation over a 1 km square around the recorded coordinates.",
+      "group": "diagnostic",
+      "condition": "Terrain computed"
+    },
+    {
+      "target": "slope",
+      "role": "terrain",
+      "name": "slope_deg_terrain",
+      "label": "Slope terrain",
+      "unit": "degrees",
+      "definition": "Estimate from the terrain correction at the recorded coordinates. Blank where the correction was unavailable.",
+      "group": "diagnostic",
+      "condition": "Terrain computed"
+    },
+    {
+      "target": "slope",
+      "role": "dem",
+      "name": "slope_deg_dem",
+      "label": "Slope dem",
+      "unit": "degrees",
+      "definition": "Local slope from the digital elevation model at the recorded coordinates.",
+      "group": "diagnostic",
+      "condition": "Terrain computed"
+    },
+    {
+      "target": "slope",
+      "role": "dem_1km",
+      "name": "slope_deg_dem_1km",
+      "label": "Slope dem 1km",
+      "unit": "degrees",
+      "definition": "Slope of a plane fitted to elevations over a 1 km square around the recorded coordinates.",
+      "group": "diagnostic",
+      "condition": "Terrain computed"
+    }
+  ],
+  "dictionary_fields": [
+    "name",
+    "label",
+    "unit",
+    "definition",
+    "condition",
+    "group"
+  ],
+  "method_fields": [
+    "variable",
+    "gap_group",
+    "fit_status",
+    "model_release",
+    "suite",
+    "encoder",
+    "member_ids",
+    "model_inputs",
+    "classification_level",
+    "selected_method",
+    "method_description",
+    "selection",
+    "species_k",
+    "spatial_k",
+    "n_complete",
+    "n_gaps",
+    "n_scored",
+    "n_folds",
+    "error_metric",
+    "error_unit",
+    "selected_method_cv_error",
+    "raw_model_cv_error",
+    "procedure_cv_error"
+  ],
+  "inputs": {
+    "altitude": [
+      [
+        "Altitude (m)",
+        "altitude_m",
+        "altitude",
+        "elevation",
+        "minimumElevationInMeters"
+      ]
+    ],
+    "slope": [
+      [
+        "Slope (\u00b0)",
+        "slope_deg",
+        "slope"
+      ]
+    ],
+    "area": [
+      [
+        "Relev\u00e9 area (m\u00b2)",
+        "plot_area_m2",
+        "Releve area",
+        "plotarea",
+        "area",
+        "sampleSizeValue"
+      ]
+    ],
+    "year": [
+      [
+        "Year",
+        "survey_year"
+      ]
+    ],
+    "location": [
+      [
+        "Latitude",
+        "decimalLatitude",
+        "lat"
+      ],
+      [
+        "Longitude",
+        "decimalLongitude",
+        "lon",
+        "lng",
+        "long"
+      ]
+    ],
+    "eunis": [
+      [
+        "EUNIS",
+        "EUNIS habitat",
+        "EUNIS habitat code",
+        "EUNIS code",
+        "EUNIS finest",
+        "EUNIS 2020",
+        "EUNIS-ESy",
+        "EUNIS L3",
+        "EUNIS L2",
+        "EUNIS L1"
+      ]
+    ],
+    "alliance": [
+      [
+        "EVC alliance",
+        "Alliance",
+        "Alliance code",
+        "EVC alliance code",
+        "EuroVegChecklist alliance"
+      ]
+    ],
+    "uncertainty": [
+      [
+        "Location uncertainty (m)",
+        "coordinateUncertaintyInMeters",
+        "locationuncertainty",
+        "location_uncertainty_m",
+        "uncertainty"
+      ]
+    ],
+    "date": [
+      [
+        "eventDate",
+        "Date",
+        "surveydate",
+        "relevedate"
+      ]
+    ]
+  },
+  "methods": {
+    "resolve": "the raw model prediction",
+    "local_constant": "the centre of the recorded values on the target scale",
+    "offset_slope": "the raw prediction rescaled to the recorded values",
+    "knn_species": "the median among plots with similar species composition",
+    "knn_spatial": "the median among geographically nearest plots",
+    "stack_species": "a fitted combination of the raw prediction and the species neighbours",
+    "stack_species_spatial": "a fitted combination of the raw prediction, species neighbours and geographic neighbours"
+  },
+  "templates": {
+    "mean": [
+      {
+        "target": "{target}",
+        "role": "value",
+        "name": "{value}",
+        "label": "{target}",
+        "unit": "{unit}",
+        "definition": "Recorded value where available. Eligible gaps use the method listed for the plot.",
+        "group": "value",
+        "condition": "Target included"
+      },
+      {
+        "target": "{target}",
+        "role": "source",
+        "name": "{target}_source",
+        "label": "{target} source",
+        "unit": "",
+        "definition": "Origin of the value. Recorded means supplied by the plot record, imputed means estimated, and missing means unavailable.",
+        "group": "provenance",
+        "condition": "Target included"
+      },
+      {
+        "target": "{target}",
+        "role": "method",
+        "name": "{value}ethod",
+        "label": "{target} method",
+        "unit": "",
+        "definition": "Method used for this plot. See methods.csv for its description. Blank for recorded or missing values.",
+        "group": "provenance",
+        "condition": "Target included"
+      },
+      {
+        "target": "{target}",
+        "role": "model",
+        "name": "{value}_model",
+        "label": "{target} model prediction",
+        "unit": "{unit}",
+        "definition": "Mean of the model fits in output units before gap fitting or terrain correction.",
+        "group": "diagnostic",
+        "condition": "Model ran"
+      },
+      {
+        "target": "{target}",
+        "role": "spread",
+        "name": "{value}_fits_sd",
+        "label": "{target} fit SD",
+        "unit": "{unit}",
+        "definition": "Sample standard deviation of the model fits in output units. It measures variation among fits.",
+        "group": "diagnostic",
+        "condition": "Model ran"
+      }
+    ],
+    "vote": [
+      {
+        "target": "{target}",
+        "role": "value",
+        "name": "{target}",
+        "label": "{target}",
+        "unit": "",
+        "definition": "Recorded classification code where available. For eligible gaps, the code receiving the most model votes within any recorded parent.",
+        "group": "value",
+        "condition": "Target included"
+      },
+      {
+        "target": "{target}",
+        "role": "name",
+        "name": "{target}_name",
+        "label": "{target} name",
+        "unit": "",
+        "definition": "Published name for the code shown, where available.",
+        "group": "value",
+        "condition": "Target included"
+      },
+      {
+        "target": "{target}",
+        "role": "source",
+        "name": "{target}_source",
+        "label": "{target} source",
+        "unit": "",
+        "definition": "Origin of the value. Recorded means supplied by the plot record, imputed means estimated, and missing means unavailable.",
+        "group": "provenance",
+        "condition": "Target included"
+      },
+      {
+        "target": "{target}",
+        "role": "agreement",
+        "name": "{target}_fits_agree",
+        "label": "{target} fit agreement",
+        "unit": "",
+        "definition": "Fraction of model fits voting for the code shown. A value of 1 means every fit chose it.",
+        "group": "diagnostic",
+        "condition": "Model ran"
+      },
+      {
+        "target": "{target}",
+        "role": "probability",
+        "name": "{target}_probability",
+        "label": "{target} probability",
+        "unit": "",
+        "definition": "Mean probability assigned to the code shown across the model fits. For a recorded parent, probabilities are conditional on that parent.",
+        "group": "diagnostic",
+        "condition": "Model ran"
+      }
+    ],
+    "circular_mean": [
+      {
+        "target": "{target}",
+        "role": "value",
+        "name": "{value}",
+        "label": "{target}",
+        "unit": "{unit}",
+        "definition": "Recorded value where available. Eligible gaps use the method listed for the plot.",
+        "group": "value",
+        "condition": "Target included"
+      },
+      {
+        "target": "{target}",
+        "role": "source",
+        "name": "{target}_source",
+        "label": "{target} source",
+        "unit": "",
+        "definition": "Origin of the value. Recorded means supplied by the plot record, imputed means estimated, and missing means unavailable.",
+        "group": "provenance",
+        "condition": "Target included"
+      },
+      {
+        "target": "{target}",
+        "role": "method",
+        "name": "{value}ethod",
+        "label": "{target} method",
+        "unit": "",
+        "definition": "Method used for this plot. See methods.csv for its description. Blank for recorded or missing values.",
+        "group": "provenance",
+        "condition": "Target included"
+      },
+      {
+        "target": "{target}",
+        "role": "model",
+        "name": "{value}_model",
+        "label": "{target} model prediction",
+        "unit": "{unit}",
+        "definition": "Mean direction of the model fits in output units.",
+        "group": "diagnostic",
+        "condition": "Model ran"
+      },
+      {
+        "target": "{target}",
+        "role": "spread",
+        "name": "{value}_fits_circular_sd",
+        "label": "{target} fit SD",
+        "unit": "{unit}",
+        "definition": "Circular standard deviation of the model fits in output units.",
+        "group": "diagnostic",
+        "condition": "Model ran"
+      }
+    ],
+    "spherical_mean": [
+      {
+        "target": "{target}",
+        "role": "latitude",
+        "name": "{target}_latitude",
+        "label": "Latitude",
+        "unit": "degrees",
+        "definition": "WGS84 latitude in decimal degrees. A complete recorded pair takes priority. Eligible missing pairs are estimated together.",
+        "group": "value",
+        "condition": "Target included"
+      },
+      {
+        "target": "{target}",
+        "role": "longitude",
+        "name": "{target}_longitude",
+        "label": "Longitude",
+        "unit": "degrees",
+        "definition": "WGS84 longitude in decimal degrees. A complete recorded pair takes priority. Eligible missing pairs are estimated together.",
+        "group": "value",
+        "condition": "Target included"
+      },
+      {
+        "target": "{target}",
+        "role": "source",
+        "name": "{target}_source",
+        "label": "Location source",
+        "unit": "",
+        "definition": "Origin of the value. Recorded means supplied by the plot record, imputed means estimated, and missing means unavailable.",
+        "group": "provenance",
+        "condition": "Target included"
+      },
+      {
+        "target": "{target}",
+        "role": "method",
+        "name": "{target}_method",
+        "label": "Location method",
+        "unit": "",
+        "definition": "Method used for this plot. See methods.csv for its description. Blank for recorded or missing values.",
+        "group": "provenance",
+        "condition": "Target included"
+      },
+      {
+        "target": "{target}",
+        "role": "latitude_model",
+        "name": "{target}_latitude_model",
+        "label": "Latitude model prediction",
+        "unit": "degrees",
+        "definition": "Latitude of the spherical mean of the locations predicted by the model fits.",
+        "group": "diagnostic",
+        "condition": "Model ran"
+      },
+      {
+        "target": "{target}",
+        "role": "longitude_model",
+        "name": "{target}_longitude_model",
+        "label": "Longitude model prediction",
+        "unit": "degrees",
+        "definition": "Longitude of the spherical mean of the locations predicted by the model fits.",
+        "group": "diagnostic",
+        "condition": "Model ran"
+      },
+      {
+        "target": "{target}",
+        "role": "spread",
+        "name": "{target}_fits_spread_km",
+        "label": "Location fit spread",
+        "unit": "km",
+        "definition": "Median great-circle distance from the model fits' locations to their spherical mean. This measures agreement among fits. Use recorded coordinate uncertainty to assess field relocation.",
+        "group": "diagnostic",
+        "condition": "Model ran"
+      }
+    ]
+  }
+}

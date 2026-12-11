@@ -18,7 +18,8 @@ resolve.predict.suite(
   gapFitting = NULL,
   names = NULL,
   maxEditDistance = 1L,
-  terrain = NULL
+  terrain = NULL,
+  classificationLevel = NULL
 )
 ```
 
@@ -46,12 +47,11 @@ resolve.predict.suite(
   Named list renaming the manifest's input columns, with keys among
   `plot_id`, `species_id`, `abundance`, `latitude`, `longitude`,
   `genus`, `family`, `covariates`, `categoricals` (another key is an
-  error), `recorded` (a named list of regression target -\> the column
-  holding its recorded value, `c(latitude, longitude)` for a location;
-  the gaps of each target named are fitted, see `gapFitting`, and
-  `recorded` is added to the target), for gap fitting `survey_year`, and
-  for terrain correction `terrain` (a named list of `elevation`,
-  `elevation_1km`, `slope`, `slope_1km` and `uncertainty` column names).
+  error), `recorded` (a named list mapping targets to recorded columns,
+  including a latitude and longitude pair for location), for gap fitting
+  `survey_year`, and for terrain correction `terrain` (a named list of
+  `elevation`, `elevation_1km`, `slope`, `slope_1km` and `uncertainty`
+  column names).
 
 - batchSize:
 
@@ -63,17 +63,14 @@ resolve.predict.suite(
 
 - gapFitting:
 
-  Fit each target `columns$recorded` names from the dataset's own
-  complete plots: `NULL` (default) or `TRUE` with the engine's settings,
-  or a list of gap fitting settings (`candidates`, `k_grid`, `spatial`,
-  `matching_seed`, `n_folds`, `max_fold_share`, `matching_sample`; see
-  [`resolve.fit_gaps()`](https://gillescolling.com/resolve/reference/resolve.fit_gaps.md)).
-  Adds `<target>_fitted` and `<target>_fit_method` to
-  [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) and a
-  `gap_fit` (`fitted`, `method`, `report`) to each fitted target.
-  `FALSE` fits nothing, and
-  [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) then
-  carries `<target>_recorded` instead.
+  Fit eligible gaps on recorded plots. The default chooses the method
+  with the lowest cross-validated error within each group. Supply
+  `list(candidates = "local_constant")` to use the recorded centre. A
+  single candidate's procedure error evaluates that fixed method in the
+  outer folds. `FALSE` fills eligible gaps with the raw model
+  prediction. See
+  [`resolve.fit_gaps()`](https://gillescolling.com/resolve/reference/resolve.fit_gaps.md)
+  for the other settings.
 
 - names:
 
@@ -99,15 +96,22 @@ resolve.predict.suite(
   `"field"` (or `TRUE`) reads the suite's terrain field at the
   coordinates, `list(source = "grids", grids = dir)` elevation grids,
   `"columns"` your own values named in `columns$terrain`. Adds
-  `<target>_terrain`, the weight of each source and the descriptors read
-  to [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html), and
-  a `terrain` result to each corrected target (see
+  `altitude_m_terrain` or `slope_deg_terrain` and the elevation-grid
+  descriptors to the plot table, and a `terrain` result to each
+  corrected target (see
   [`resolve.terrain_correction()`](https://gillescolling.com/resolve/reference/resolve.terrain_correction.md)).
+
+- classificationLevel:
+
+  Selected EUNIS level (1, 2 or 3). The default uses the level of the
+  suite target.
 
 ## Value
 
-A `resolve_suite_predictions` list: `plot_ids`, and `targets`, a named
-list with one entry per target holding `value` (the combined prediction;
+A `resolve_suite_predictions` list containing `plots` (completed plot
+values and diagnostics), `columns` (their dictionary), `methods` (one
+row per target and gap group), `plot_ids`, and `targets`, a named list
+with one entry per target holding `value` (the combined prediction;
 class codes for a vote, with the class labels in `label`; a plots x 2
 matrix of `latitude` and `longitude` in degrees for a spherical mean),
 `agreement`, `probabilities`, `dispersion`, `imputed` (logical, `FALSE`

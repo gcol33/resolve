@@ -95,7 +95,7 @@ recorded <- survey(6000)
 new_plots <- survey(2000)
 c(prediction = mean(abs(new_plots$prediction - new_plots$altitude)),
   elevation_model = mean(abs(new_plots$dem - new_plots$altitude)))
-#>      prediction elevation_model 
+#>      prediction elevation_model
 #>        19.59923        77.21113
 ```
 
@@ -142,7 +142,7 @@ corrected <- resolve.terrain_correction(path, new_plots$prediction, new_plots$de
                                         uncertainty = new_plots$uncertainty,
                                         spread = new_plots$spread)
 mean(abs(corrected$corrected - new_plots$altitude))
-#> [1] 8.95824
+#> [1] 8.960352
 ```
 
 ``` python
@@ -183,7 +183,7 @@ for label, lo, hi in [("up to 10 m", 0, 10), ("10-100 m", 10, 100),
     m = (u > lo) & (u <= hi)
     print(label, np.round(w[m].mean(axis=0), 2))
 #> up to 10 m [0.14 0.84 0.01]
-#> 10-100 m [0.22 0.76 0.01]
+#> 10-100 m [0.22 0.76 0.02]
 #> 100 m-1 km [0.37 0.62 0.02]
 #> over 1 km [0.49 0.5  0.01]
 ```
@@ -206,7 +206,7 @@ preds <- resolve.predict.suite(
   columns = list(terrain = list(elevation = "dem_elevation", slope = "dem_slope",
                                 uncertainty = "coordinate_uncertainty_m")),
   terrain = "columns")
-head(as.data.frame(preds)[, c("altitude", "altitude_terrain", "altitude_terrain_w_dem")])
+head(as.data.frame(preds)[, c("altitude_m", "altitude_m_terrain", "altitude_m_dem")])
 ```
 
 [`resolve.terrain_descriptors()`](https://gillescolling.com/resolve/reference/resolve.terrain_descriptors.md)

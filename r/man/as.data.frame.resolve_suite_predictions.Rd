@@ -9,6 +9,7 @@
   row.names = NULL,
   optional = FALSE,
   probabilities = FALSE,
+  details = probabilities,
   ...
 )
 }
@@ -17,8 +18,9 @@
 
 \item{row.names, optional}{Ignored; present for the generic's signature.}
 
-\item{probabilities}{Also include each vote target's class probabilities,
-\verb{<target>_prob_<class>} (default \code{FALSE}).}
+\item{probabilities}{Include per-class probabilities in the detailed model table.}
+
+\item{details}{Return the detailed model table, including optional individual fits.}
 
 \item{...}{Unused.}
 }
@@ -26,21 +28,6 @@
 A data.frame with one row per plot.
 }
 \description{
-The RESOLVE engine's prediction table, the columns \verb{resolve predict --suite} writes:
-\code{plot_id}, then per target
-the prediction (\verb{<target>}; for a vote also \verb{<target>_code} and
-\verb{<target>_agreement}; for a spherical mean \verb{<target>_latitude} and
-\verb{<target>_longitude}), its dispersion (\verb{<target>_sd} for a mean,
-\verb{<target>_circular_sd} for a bearing, \verb{<target>_spread_km} for a spherical
-mean), \verb{<target>_imputed} (logical, \code{FALSE} where none of the plot's species
-is recognised, so its values are \code{NA}), the four recognition columns, and,
-when present, \verb{<target>_seed<N>}
-for each member (\verb{<target>_seed<N>_latitude} and \verb{_longitude} for a
-spherical mean); a gap-fitted target adds \verb{<target>_fitted}
-(\verb{<target>_fitted_latitude} / \verb{_fitted_longitude}) and
-\verb{<target>_fit_method}, and a target with recorded values but no gap fit
-\verb{<target>_recorded} (logical) there instead; a terrain-corrected target
-\verb{<target>_terrain},
-\verb{<target>_terrain_w_resolve}, \verb{_w_dem}, \verb{_w_dem_1km}, \verb{<target>_dem} and
-\verb{<target>_dem_1km}.
+The plot table keeps recorded values, fills eligible gaps, and reports
+provenance before model diagnostics. See \code{x$columns} for the dictionary.
 }

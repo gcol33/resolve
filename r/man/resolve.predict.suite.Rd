@@ -14,7 +14,8 @@ resolve.predict.suite(
   gapFitting = NULL,
   names = NULL,
   maxEditDistance = 1L,
-  terrain = NULL
+  terrain = NULL,
+  classificationLevel = NULL
 )
 }
 \arguments{
@@ -31,10 +32,8 @@ Must be the same kind (data.frame or path) as \code{species}.}
 \item{columns}{Named list renaming the manifest's input columns, with keys
 among \code{plot_id}, \code{species_id}, \code{abundance}, \code{latitude}, \code{longitude},
 \code{genus}, \code{family}, \code{covariates}, \code{categoricals} (another key is an
-error), \code{recorded} (a named list of regression target -> the column
-holding its recorded value, \code{c(latitude, longitude)} for a location;
-the gaps of each target named are fitted, see \code{gapFitting}, and
-\code{recorded} is added to the target), for gap fitting
+error), \code{recorded} (a named list mapping targets to recorded columns,
+including a latitude and longitude pair for location), for gap fitting
 \code{survey_year}, and for terrain correction \code{terrain} (a named list of
 \code{elevation}, \code{elevation_1km}, \code{slope}, \code{slope_1km} and \code{uncertainty}
 column names).}
@@ -44,14 +43,12 @@ column names).}
 \item{keepMembers}{Also return every member's own prediction (default
 \code{FALSE}).}
 
-\item{gapFitting}{Fit each target \code{columns$recorded} names from the
-dataset's own complete plots: \code{NULL} (default) or \code{TRUE} with the
-engine's settings, or a list of gap fitting settings (\code{candidates},
-\code{k_grid}, \code{spatial}, \code{matching_seed}, \code{n_folds}, \code{max_fold_share},
-\code{matching_sample}; see \code{\link[=resolve.fit_gaps]{resolve.fit_gaps()}}). Adds \verb{<target>_fitted} and
-\verb{<target>_fit_method} to \code{\link[=as.data.frame]{as.data.frame()}} and a \code{gap_fit} (\code{fitted},
-\code{method}, \code{report}) to each fitted target. \code{FALSE} fits nothing, and
-\code{\link[=as.data.frame]{as.data.frame()}} then carries \verb{<target>_recorded} instead.}
+\item{gapFitting}{Fit eligible gaps on recorded plots. The default chooses the
+method with the lowest cross-validated error within each group. Supply
+\code{list(candidates = "local_constant")} to use the recorded centre. A
+single candidate's procedure error evaluates that fixed method in the outer
+folds. \code{FALSE} fills eligible gaps with the raw model prediction.
+See \code{\link[=resolve.fit_gaps]{resolve.fit_gaps()}} for the other settings.}
 
 \item{names}{Resolve the species names against each target's vocabulary
 before encoding: the path of the release's \code{names.json}, which maps
@@ -69,12 +66,17 @@ terrain correction (altitude, slope) by an elevation model read at the
 plots: \code{"field"} (or \code{TRUE}) reads the suite's terrain field at the
 coordinates, \code{list(source = "grids", grids = dir)} elevation grids,
 \code{"columns"} your own values named in \code{columns$terrain}. Adds
-\verb{<target>_terrain}, the weight of each source and the descriptors read to
-\code{\link[=as.data.frame]{as.data.frame()}}, and a \code{terrain} result to each corrected target (see
+\code{altitude_m_terrain} or \code{slope_deg_terrain} and the elevation-grid
+descriptors to the plot table, and a \code{terrain} result to each corrected target (see
 \code{\link[=resolve.terrain_correction]{resolve.terrain_correction()}}).}
+
+\item{classificationLevel}{Selected EUNIS level (1, 2 or 3). The default
+uses the level of the suite target.}
 }
 \value{
-A \code{resolve_suite_predictions} list: \code{plot_ids}, and \code{targets}, a
+A \code{resolve_suite_predictions} list containing \code{plots} (completed plot
+values and diagnostics), \code{columns} (their dictionary), \code{methods} (one row
+per target and gap group), \code{plot_ids}, and \code{targets}, a
 named list with one entry per target holding \code{value} (the combined
 prediction; class codes for a vote, with the class labels in \code{label}; a
 plots x 2 matrix of \code{latitude} and \code{longitude} in degrees for a spherical

@@ -66,12 +66,14 @@ public:
     // `complete` holds the complete plots' recorded values, from which a
     // geographic plane takes its centre.
     Plane(const GapTarget& target, const torch::Tensor& complete)
-        : scale_(target.scale), period_(target.period) {
+        : target_name_(target.name), scale_(target.scale), period_(target.period) {
         if (scale_ == GapScale::Geographic) {
             const auto [lat, lon] = geographic_median(complete.select(1, 0), complete.select(1, 1));
             projection_.emplace(lat, lon);
         }
     }
+
+    [[nodiscard]] const std::string& name() const { return target_name_; }
 
     [[nodiscard]] GapScale scale() const noexcept { return scale_; }
 
@@ -155,6 +157,7 @@ public:
     }
 
 private:
+    std::string target_name_;
     GapScale scale_;
     double period_;
     std::optional<LambertAzimuthalEqualArea> projection_;
@@ -1067,6 +1070,7 @@ struct RunGroup {
 
 struct RunChoice {
     GapGroupChoice choice;
+    torch::Tensor used_centre;
     torch::Tensor query;  // (n_q, d), the chosen method's value on the predicted rows
 };
 
@@ -1147,14 +1151,20 @@ public:
             GapGroupChoice& choice = result.choice;
             choice.group = group.name;
             choice.n_complete = truth.size(0);
+            auto cv_error = [&](const torch::Tensor& train) {
+                const auto values = train.index({group.judged});
+                const auto judged = torch::where(finite_rows(values).unsqueeze(1), values, fallback);
+                return plane.aggregate(plane.errors(judged, truth));
+            };
+            choice.raw_model_cv_error = cv_error(raw_);
             choice.n_gaps = group.predicted.sum().item<int64_t>();
+            const auto fixed = config_.fixed_method(plane.name(), group.name);
             std::optional<std::size_t> best;
             double best_error = kNaN;
             for (std::size_t c = 0; c < usable.size(); ++c) {
                 if (usable[c]->reads[kSpatial] && !group.spatial) continue;
-                const torch::Tensor values = fits[c].train.index({group.judged});
-                const torch::Tensor judged = torch::where(torch::isfinite(values), values, fallback);
-                const double error = plane.aggregate(plane.errors(judged, truth));
+                if (!fixed.empty() && fixed != enum_to_name(usable[c]->method)) continue;
+                const double error = cv_error(fits[c].train);
                 choice.cv_error.emplace_back(usable[c]->method, error);
                 if (!best || error < best_error) {
                     best = c;
@@ -1172,7 +1182,8 @@ public:
             choice.coefficients = chosen.coefficients;
             choice.n_fitted = chosen.n_fitted;
             choice.k = chosen.k;
-            const torch::Tensor query = torch::where(torch::isfinite(chosen.query), chosen.query,
+            result.used_centre = torch::isfinite(chosen.query).all(1).logical_not();
+            const torch::Tensor query = torch::where(result.used_centre.logical_not().unsqueeze(1), chosen.query,
                                                      centre_.unsqueeze(0).expand_as(chosen.query));
             result.query = torch::full({query.size(0), d}, kNaN, kDouble);
             result.query.index_put_({group.predicted}, query.index({group.predicted}));
@@ -1307,7 +1318,18 @@ void require_values(const GapTarget& target, const torch::Tensor& t, const char*
 // Public
 // ---------------------------------------------------------------------------
 
+std::string GapFittingConfig::fixed_method(const std::string& target, const std::string& group) const {
+    for (const auto& key : {target + "." + group, target, group}) {
+        if (auto i = fixed_methods.find(key); i != fixed_methods.end()) return i->second;
+    }
+    return {};
+}
+
 void GapFittingConfig::validate() const {
+    for (const auto& [key, method] : fixed_methods) {
+        if (key.empty()) throw std::invalid_argument("gap fitting: a fixed method needs a target or gap group");
+        (void)enum_from_name<GapMethod>(method);
+    }
     if (k_grid.empty()) throw std::invalid_argument("gap fitting: k_grid holds no k");
     for (const int64_t k : k_grid) {
         if (k < 1) {
@@ -1692,6 +1714,8 @@ GapFit fit_gaps(const GapTarget& target, const torch::Tensor& raw, const torch::
         const torch::Tensor predicted = torch::isfinite(chosen.groups[g].query).all(1);
         test_rows.index_put_({predicted}, chosen.groups[g].query.index({predicted}));
         test_method.index_put_({predicted}, static_cast<int64_t>(choice.method));
+        test_method.index_put_({predicted.logical_and(chosen.groups[g].used_centre)},
+                               static_cast<int64_t>(GapMethod::LocalConstant));
         out.report.groups.push_back(std::move(choice));
     }
 

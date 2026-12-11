@@ -57,15 +57,6 @@ void print_limits(const resolve::SuitePredictions& p) {
     }
 }
 
-// Split "KEY=VALUE" at the first '='.
-std::pair<std::string, std::string> key_value(const std::string& flag, const std::string& item) {
-    const auto eq = item.find('=');
-    if (eq == std::string::npos || eq == 0 || eq + 1 == item.size()) {
-        throw resolve_cli::ArgError(flag + " expects KEY=VALUE, got '" + item + "'");
-    }
-    return {item.substr(0, eq), item.substr(eq + 1)};
-}
-
 }  // namespace
 
 int suite_derive_command(const ParsedArgs& args) {
@@ -106,7 +97,7 @@ int suite_derive_command(const ParsedArgs& args) {
 
     try {
         for (const auto& item : args.get_all("--member")) {
-            const auto [key, path] = key_value("--member", item);
+            const auto [key, path] = resolve_cli::key_value("--member", item);
             const auto colon = key.rfind(':');
             if (colon == std::string::npos || colon == 0 || colon + 1 == key.size()) {
                 throw resolve_cli::ArgError("--member expects TARGET:SEED=PATH, got '" + item + "'");
@@ -119,11 +110,11 @@ int suite_derive_command(const ParsedArgs& args) {
             return 1;
         }
         for (const auto& item : args.get_all("--units")) {
-            const auto [name, units] = key_value("--units", item);
+            const auto [name, units] = resolve_cli::key_value("--units", item);
             known("--units", name).units = units;
         }
         for (const auto& item : args.get_all("--outputs")) {
-            const auto [name, heads] = key_value("--outputs", item);
+            const auto [name, heads] = resolve_cli::key_value("--outputs", item);
             auto& t = known("--outputs", name);
             std::size_t start = 0;
             while (start <= heads.size()) {
@@ -133,15 +124,15 @@ int suite_derive_command(const ParsedArgs& args) {
             }
         }
         for (const auto& item : args.get_all("--combine")) {
-            const auto [name, rule] = key_value("--combine", item);
+            const auto [name, rule] = resolve_cli::key_value("--combine", item);
             known("--combine", name).combine = enum_from_name<SuiteCombine>(rule);
         }
         for (const auto& item : args.get_all("--period")) {
-            const auto [name, period] = key_value("--period", item);
+            const auto [name, period] = resolve_cli::key_value("--period", item);
             known("--period", name).period = resolve_cli::parse_float_value("--period", period);
         }
         for (const auto& item : args.get_all("--experimental")) {
-            const auto [name, limit] = key_value("--experimental", item);
+            const auto [name, limit] = resolve_cli::key_value("--experimental", item);
             auto& t = known("--experimental", name);
             t.status = SuiteTargetStatus::Experimental;
             t.limit = limit;

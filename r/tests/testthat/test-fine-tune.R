@@ -117,8 +117,8 @@ test_that("fine-tuned members are released as a derived suite and scored", {
 
   suite <- resolve.load_suite(derived)
   pred <- as.data.frame(resolve.predict.suite(suite, example$species, header = example$plots))
-  expect_true("elevation" %in% names(pred))
-  expect_true("elevation_sd" %in% names(pred))
+  expect_true("elevation_m" %in% names(pred))
+  expect_true("elevation_m_fits_sd" %in% names(pred))
   expect_error(resolve.derive_suite(derived, parent = example$suite_dir,
                                     name = "again", licence = "CC-BY-4.0",
                                     trainingScope = "x",

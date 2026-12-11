@@ -40,7 +40,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">RESOLVE</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -94,7 +94,7 @@
     <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
   </ul>
 </li>
-<li class="active nav-item"><a class="nav-link" href="../articles/app.html">RESOLVE App ✨</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/app.html">RESOLVE App ✨</a></li>
       </ul>
 </div>
 
@@ -184,13 +184,14 @@ from Eurostat GISCO.</p>
         <div class="choices" id="targets"></div>
         <div class="options">
           <label class="form-check-label" id="terrain-option" hidden><input class="form-check-input" type="checkbox" id="o-terrain" checked> Terrain correction of altitude and slope</label>
-          <label class="form-check-label" id="gaps-option" hidden><input class="form-check-input" type="checkbox" id="o-gaps" checked> Calibrate imputed values to input data</label>
+          <label class="form-check-label" id="gaps-option" hidden><input class="form-check-input" type="checkbox" id="o-gaps" checked> Fit gaps using recorded plots</label>
         </div>
         <div class="actions">
           <button type="button" class="btn btn-primary" id="run" disabled>Impute</button>
           <label class="small">Workers <input class="form-control form-control-sm d-inline-block" type="number" id="o-workers" min="1" max="16" step="1"></label>
           <span id="status" class="small text-body-secondary" role="status"></span>
         </div>
+        <div class="run-progress">
         <div id="busy" class="mt-2" hidden>
           <div class="busy-line small">
             <span><svg id="busy-pulse" viewbox="-6 -6 12 12" aria-hidden="true"><path d="M0 -4.6V4.6M-4 -2.3L4 2.3M-4 2.3L4 -2.3"></path></svg><span id="busy-verb"></span></span>
@@ -199,6 +200,7 @@ from Eurostat GISCO.</p>
           <div class="progress" role="progressbar" aria-label="Share of the run done" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" id="busy-bar"></div></div>
         </div>
         <p id="download-status" class="small text-body-secondary mt-2 mb-0"></p>
+        </div>
       </div>
     </div>
 
@@ -255,7 +257,7 @@ from Eurostat GISCO.</p>
       <div class="card mt-3">
         <div class="card-body">
           <div class="tablehead">
-            <p class="card-title h5 mb-0">Imputed values</p>
+            <p class="card-title h5 mb-0">Plot values</p>
             <nav class="pager" id="pager" aria-label="Table pages" hidden><span id="pager-range" class="small text-body-secondary" aria-live="polite"></span>
               <div class="btn-group btn-group-sm">
                 <button type="button" class="btn btn-outline-secondary" id="pager-first" aria-label="First page">«</button>
@@ -265,9 +267,11 @@ from Eurostat GISCO.</p>
               </div>
             </nav>
 </div>
+          <p class="small" id="column-help" aria-live="polite"></p>
           <div class="tablewrap"><table class="table table table-sm table-hover mb-0" id="table"></table></div>
+          <p class="small mt-3">Use the plain variable columns for your plot table. Each <code>_source</code> column marks recorded, imputed and missing values. Open <code>methods.csv</code> for the models, gap methods and validation errors.</p>
           <div class="actions">
-            <button type="button" class="btn btn-outline-primary btn-sm" id="download" disabled>Download all imputed values (CSV)</button>
+            <button type="button" class="btn btn-outline-primary btn-sm" id="download" disabled>Download results (ZIP)</button>
           </div>
           <p class="not-imputed small mt-3 mb-0" id="not-imputed" role="status" hidden></p>
           <ul class="warn small text-body-secondary" id="gaps" hidden></ul>
@@ -279,10 +283,9 @@ from Eurostat GISCO.</p>
     </div>
 
     <div class="notes small text-body-secondary mt-4">
-      <p>Each variable is imputed by five models, trained in the same way from different random starting points
-      (seeds), and the page combines their five values: habitat by majority vote (seed agreement is the share of
-      the five naming the habitat), numeric variables by their mean and standard deviation, and location by the
-      spherical mean and the median distance of the five from it.</p>
+      <p>Each variable uses five model fits. Habitat is chosen by vote, numeric predictions are averaged,
+      and location uses the spherical mean. The dictionary in columns.csv explains the agreement measures.
+      Alliance names and parent codes follow the <a href="https://floraveg.eu/download/" class="external-link">FloraVeg EuroVegChecklist, version 4</a>.</p>
       <p>Altitude and slope can also be corrected with an elevation model (Copernicus GLO-30). The correction weighs
       the imputed value against the elevation model's value at the plot and over the square kilometre around it,
       depending on the plot's location uncertainty, the spread of the five values and how many of the plot's
@@ -293,7 +296,7 @@ from Eurostat GISCO.</p>
       Copernicus WorldDEM-30.</p>
     </div>
 
-    <p id="footer" class="small text-body-secondary mt-3">RESOLVE 1.4.1 · runs on <a href="https://onnxruntime.ai/" class="external-link">ONNX Runtime Web</a> · <span id="workers"></span></p>
+    <p id="footer" class="small text-body-secondary mt-3">RESOLVE 1.5.0 <u> runs on <a href="https://onnxruntime.ai/" class="external-link">ONNX Runtime Web</a> <u> <span id="workers"></span></u></u></p>
   </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script><script type="module" src="../app/app.js"></script><div class="section level2">
@@ -302,7 +305,7 @@ from Eurostat GISCO.</p>
 <p>If you use the app, please cite RESOLVE and the models it runs, as
 below.</p>
 <pre class="text"><code>Colling G (2026). _resolveR: Predicting Sample Outcomes from
-Compositional Data_. R package version 1.4.1,
+Compositional Data_. R package version 1.5.0,
 &lt;https://github.com/gcol33/resolve&gt;.
 
 Colling G (2026). "RESOLVE browser app: released models as ONNX
@@ -314,7 +317,7 @@ graphs." Zenodo. doi:10.5281/zenodo.24850496
 <span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>  <span class="dt">author</span> = {Gilles Colling},</span>
 <span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>  <span class="dt">year</span> = {2026},</span>
 <span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>  <span class="dt">url</span> = {https://github.com/gcol33/resolve},</span>
-<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>  <span class="dt">note</span> = {R package version 1.4.1},</span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>  <span class="dt">note</span> = {R package version 1.5.0},</span>
 <span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>}</span>
 <span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a></span>
 <span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="va">@Misc</span>{<span class="ot">colling2026resolvemodels</span>,</span>

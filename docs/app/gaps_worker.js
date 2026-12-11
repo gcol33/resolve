@@ -16,9 +16,9 @@ function poolOf(threads) {
   return pool;
 }
 
-self.onmessage = async ({ data: { id, target, raw, recorded, plots, threads } }) => {
+self.onmessage = async ({ data: { id, target, raw, recorded, plots, threads, candidates } }) => {
   try {
-    const { fitted, method, report } = await fitGaps(target, raw, recorded, plots, { pool: poolOf(threads) });
+    const { fitted, method, report } = await fitGaps(target, raw, recorded, plots, { pool: poolOf(threads), candidates });
     self.postMessage({ id, fitted, method, report }, [fitted.buffer, method.buffer]);
   } catch (e) {
     self.postMessage({ id, error: e.message });

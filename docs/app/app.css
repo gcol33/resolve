@@ -111,3 +111,18 @@ main#main + aside { display: none; }
 #resolve-app details ul { columns: 2 220px; padding-left: 18px; margin: 6px 0 0; }
 #resolve-app .count { color: var(--bs-secondary-color); }
 #resolve-app .notes p:last-child { margin-bottom: 0; }
+
+#resolve-app #column-help { min-height: 3lh; margin: .5rem 0; }
+#resolve-app #table th:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+#resolve-app .tablewrap { height: min(480px, 55vh); scrollbar-gutter: stable; }
+#resolve-app .tablewrap, #resolve-app .types { scrollbar-width: thin; }
+#resolve-app [aria-busy=true] .tablewrap { opacity: .55; }
+#resolve-app #gaps { padding: 0; list-style: none; }
+#resolve-app #gaps li { margin-top: .8rem; }
+#resolve-app #gaps select { width: min(100%, 38rem); margin: .2rem 0; }
+#resolve-app #gaps li > span { display: block; min-height: 2lh; }
+
+#resolve-app #table { table-layout: fixed; }
+#resolve-app #table td { overflow: hidden; text-overflow: ellipsis; }
+#resolve-app .run-progress { min-height: 3.2rem; }
+#resolve-app .tablewrap::-webkit-scrollbar-button, #resolve-app .types::-webkit-scrollbar-button { display: none; }

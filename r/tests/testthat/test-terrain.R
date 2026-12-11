@@ -157,7 +157,7 @@ test_that("a suite target is corrected after combining, from columns or grids", 
   expect_equal(y$dem, header$dem, tolerance = 1e-6)
   expect_true(all(y$applied))
   expect_null(preds$targets$hab$terrain)
-  frame <- as.data.frame(preds)
+  frame <- as.data.frame(preds, details = TRUE)
   expect_true(all(c("y_terrain", "y_terrain_w_resolve", "y_terrain_w_dem", "y_terrain_w_dem_1km", "y_dem",
                     "y_dem_1km") %in% names(frame)))
 

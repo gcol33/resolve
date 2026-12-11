@@ -33,8 +33,8 @@ the manifest as a nested list, \code{suite$targets()} the loaded targets.
 \description{
 Load a released set of models scored as one: a directory holding a
 \code{manifest.json} and the weight files it names. Each target of the suite is
-predicted by several members (the same recipe trained under different
-seeds), and \code{\link[=resolve.predict.suite]{resolve.predict.suite()}} reports their combined prediction
+predicted by several members (the same recipe trained from different
+random starting points), and \code{\link[=resolve.predict.suite]{resolve.predict.suite()}} reports their combined prediction
 beside how far they agree.
 }
 \details{

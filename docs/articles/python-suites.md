@@ -26,7 +26,7 @@ pip install resolve-core
 
 A *model suite* is a directory holding a manifest, `manifest.json`, and
 the checkpoints it names. Each target of the suite is imputed by several
-*members*, the same recipe trained under different seeds, and the suite
+independent *model fits* trained with the same settings, and the suite
 reports for each plot the members’ combined imputed value beside how far
 the members agree. The examples on this page run in order: they train
 two members for each of two targets on the survey that ships with the R
@@ -281,7 +281,7 @@ suite.target_names
 
 ``` python
 predict(species, header=None, columns=None, batch_size=4096, keep_members=False,
-        gap_fitting=True, names=None, max_edit_distance=1, terrain=None)
+        gap_fitting=True, names=None, max_edit_distance=1, terrain=None, classification_level=None)
 ```
 
 Scores plots with every loaded target and returns `SuitePredictions`.
@@ -292,18 +292,15 @@ given it decides which plots are scored and in what order. `columns`, a
 `SuiteColumns` or a `dict` of its fields, renames the contract’s columns
 for a table that spells them differently. `batch_size` is the forward
 chunk of each member; `keep_members` keeps every member’s own imputed
-value. No target column is read, except the ones `columns["recorded"]`
-names: each such target gets `recorded` (`True` where the plot records
-it) and is fitted from the dataset’s own complete plots ([Imputing a
-dataset’s
-gaps](https://gillescolling.com/resolve/articles/gap-fitting.md)), with
-the settings of `gap_fitting` (`True` for the defaults, a
-`GapFittingConfig` or a `dict` of its fields); `gap_fitting=False` fits
-nothing and adds a `<target>_recorded` column to `to_pandas` instead.
-With `terrain` (`"field"` or `True`, `"columns"`, a `dict` of `source`,
-`grids` and `device`, or a `SuiteTerrainOptions`), every target the
-manifest gives a terrain correction is corrected by an elevation model
-read at the plots ([Correcting altitude and slope with an elevation
+value. Columns named in `columns["recorded"]` supply the recorded
+values. Recognised archive headers can also supply them. With
+`gap_fitting=False`, eligible gaps use the raw ensemble prediction. A
+fixed gap method can be set with
+`gap_fitting={"candidates": "local_constant"}`. With `terrain`
+(`"field"` or `True`, `"columns"`, a `dict` of `source`, `grids` and
+`device`, or a `SuiteTerrainOptions`), every target the manifest gives a
+terrain correction is corrected by an elevation model read at the plots
+([Correcting altitude and slope with an elevation
 model](https://gillescolling.com/resolve/articles/terrain-correction.md)).
 
 `predict_columns(species_names, species_columns, header_names=None, header_columns=None, columns=SuiteColumns(), batch_size=4096, keep_members=False, gap_fitting=GapFittingConfig(), names=None, terrain=None)`
@@ -347,15 +344,11 @@ What `SuitePredictor.predict` returns: `plot_ids` (`list[str]`) and
 to_pandas(probabilities=False)
 ```
 
-One row per plot, with the columns `resolve predict --suite` writes
-(`suite_prediction_columns`): `plot_id`, then per target the imputed
-value, its dispersion and the four recognition columns. A vote writes
-the class label under the target’s name, `<target>_code` and
-`<target>_agreement`, and with `probabilities` a `<target>_prob_<class>`
-column per class. A mean writes `<target>_sd`, a circular mean
-`<target>_circular_sd`, a spherical mean `<target>_latitude`,
-`<target>_longitude` and `<target>_spread_km`. With kept members each
-adds `<target>_seed<N>`.
+The plain variables contain recorded values and eligible estimates.
+Their `_source` columns report the origin. `scored.tables["columns"]`
+gives the definition of each column and `scored.tables["methods"]` gives
+the model fits, method choices and validation errors. Write all three
+tables with `scored.write("resolve.zip")`.
 
 ``` python
 table = scored.to_pandas()
@@ -367,7 +360,7 @@ table.columns.tolist()
 One target’s imputed values for every plot.
 
 - `name`, `task`, `combine`, `status`, `limit`, `units`, `class_names`
-  (a vote’s labels in code order) and `member_seeds`.
+  (a vote’s labels in code order) and `fit_ids`.
 
 - `value`: the combined imputed value: an int64 class code for a vote; a
   number in the target’s units for a mean, or a bearing in `[0, period)`
@@ -407,10 +400,8 @@ One target’s imputed values for every plot.
   the method per plot and the report
   ([`GapFit`](https://gillescolling.com/resolve/articles/python-gap-fitting.html#GapFit)).
 
-None of these is combined into a single level of support, and none is a
-calibrated interval: the spread across seeds measures how much the
-members disagree, which is a different quantity from how far the
-combined imputed value lies from the truth.
+Spread measures variation among the model fits. Estimating prediction
+error requires plots with recorded values.
 
 ``` python
 habitat = scored.target("habitat")
@@ -425,9 +416,9 @@ suite_prediction_columns(predictions, probabilities=False)
 ```
 
 The imputed values as `(column name, values)` pairs, one value per plot:
-the table `SuitePredictions.to_pandas` and the command line write.
-Labels and plot identifiers are lists of `str`, class codes int64
-tensors, every other column a float32 tensor, `NaN` where undefined.
+the detailed model table used by the command line. Labels and plot
+identifiers are lists of `str`, class codes int64 tensors, every other
+column a float32 tensor, `NaN` where undefined.
 
 ## `CombinedPrediction`
 

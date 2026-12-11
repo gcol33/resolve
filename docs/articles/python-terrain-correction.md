@@ -171,6 +171,6 @@ caller’s columns named in `columns["terrain"]` (`elevation`,
 `elevation_1km`, `slope`, `slope_1km`, `uncertainty`; the last is read
 by every source). Each corrected target gets `terrain`, a
 `SuiteTerrainPrediction` (`descriptor`, `source`, `dem`, `dem_1km` and
-the `result`), and `to_pandas()` adds `<target>_terrain`,
-`<target>_terrain_w_resolve`, `_w_dem`, `_w_dem_1km`, `<target>_dem` and
-`<target>_dem_1km`.
+the `result`), and the plot table adds `<value>_terrain`, `<value>_dem`
+and `<value>_dem_1km`. Source weights are available on the terrain
+result.

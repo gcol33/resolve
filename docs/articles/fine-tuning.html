@@ -40,7 +40,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">RESOLVE</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -57,7 +57,7 @@
     <li><a class="dropdown-item" href="../articles/python-reference.html">Python reference</a></li>
   </ul>
 </li>
-<li class="active nav-item dropdown">
+<li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><h6 class="dropdown-header" data-toc-skip>Workflows</h6></li>
@@ -116,7 +116,7 @@
 
     
     
-<!-- Python blocks run by tools/python_twins.py (md5 a0a60bf696b62e9f5a9f68ee1fd94659). -->
+<!-- Python blocks run by tools/python_twins.py (md5 30322083855d92530dc9691aee749be5). -->
 <p>A model trained on many vegetation plots has learned how species
 composition varies with habitat and site metadata, and most of that is
 held in its encoder, the part that turns a plot’s species and
@@ -359,9 +359,9 @@ together with the new heads.</p>
 <span>                               savePath <span class="op">=</span> <span class="va">tuned_path</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">tuned</span><span class="op">$</span><span class="va">result</span><span class="op">$</span><span class="va">final_metrics</span><span class="op">$</span><span class="va">elevation</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mae"</span>, <span class="st">"r2"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">#&gt;     mae      r2 </span></span>
-<span><span class="co">#&gt; 330.691   0.559</span></span>
+<span><span class="co">#&gt; 230.234   0.793</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">tuned</span><span class="op">$</span><span class="va">result</span><span class="op">$</span><span class="va">final_metrics</span><span class="op">$</span><span class="va">belt</span><span class="op">$</span><span class="va">accuracy</span>, <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 0.9</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 0.6</span></span></code></pre></div>
 <div class="sourceCode" id="cb12"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a>model <span class="op">=</span> rc.ResolveModel(mine.schema, rc.model_config_for_dataset(mine, parent.model_config))</span>
 <span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>config <span class="op">=</span> rc.TrainConfig()</span>
 <span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>config.max_epochs <span class="op">=</span> <span class="dv">200</span></span>
@@ -374,7 +374,7 @@ together with the new heads.</p>
 <span id="cb12-10"><a href="#cb12-10" tabindex="-1"></a>metrics <span class="op">=</span> result.final_metrics</span>
 <span id="cb12-11"><a href="#cb12-11" tabindex="-1"></a>{<span class="st">"mae"</span>: <span class="bu">round</span>(metrics[<span class="st">"elevation"</span>][<span class="st">"mae"</span>], <span class="dv">3</span>), <span class="st">"r2"</span>: <span class="bu">round</span>(metrics[<span class="st">"elevation"</span>][<span class="st">"r2"</span>], <span class="dv">3</span>),</span>
 <span id="cb12-12"><a href="#cb12-12" tabindex="-1"></a> <span class="st">"accuracy"</span>: <span class="bu">round</span>(metrics[<span class="st">"belt"</span>][<span class="st">"accuracy"</span>], <span class="dv">3</span>)}</span>
-<span id="cb12-13"><a href="#cb12-13" tabindex="-1"></a><span class="co">#&gt; {'mae': 330.552, 'r2': 0.429, 'accuracy': 0.9}</span></span></code></pre></div>
+<span id="cb12-13"><a href="#cb12-13" tabindex="-1"></a><span class="co">#&gt; {'mae': 243.85, 'r2': 0.784, 'accuracy': 0.8}</span></span></code></pre></div>
 </div>
 <p>These metrics are read on the plots the fit held out for early
 stopping, 10 of the 50.</p>
@@ -401,7 +401,7 @@ refused, and the error lists every difference:</p>
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/resolve.train.dataset.html">resolve.train.dataset</a></span><span class="op">(</span><span class="va">mine</span>, initFrom <span class="op">=</span> <span class="va">parent</span>, hiddenDims <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">128L</span>, <span class="fl">64L</span><span class="op">)</span>,</span>
 <span>                      maxEpochs <span class="op">=</span> <span class="fl">1L</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;">:</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> Trainer::init_from: the model cannot start from 'C:\Users\GILLES~1\AppData\Local\Temp\RtmpExaSiL/habitat_suite\seed_1.pt':</span></span>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> Trainer::init_from: the model cannot start from 'C:\Users\GILLES~1\AppData\Local\Temp\RtmpsNZQSf/habitat_suite\seed_1.pt':</span></span>
 <span><span class="co">#&gt;   - model config 'hidden_dims' is [128,64] here and [64,32] in the parent</span></span>
 <span><span class="co">#&gt;   - parameter 'encoder.mlp.0.weight' is [128, 84] here and [64, 84] in the parent</span></span>
 <span><span class="co">#&gt;   - parameter 'encoder.mlp.0.bias' is [128] here and [64] in the parent</span></span>
@@ -512,23 +512,23 @@ manifest names.</p>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">regional</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resolve.load_suite.html">resolve.load_suite</a></span><span class="op">(</span><span class="va">derived_dir</span><span class="op">)</span></span>
 <span><span class="va">imputed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu"><a href="../reference/resolve.predict.suite.html">resolve.predict.suite</a></span><span class="op">(</span><span class="va">regional</span>, <span class="va">my_species</span>, header <span class="op">=</span> <span class="va">my_plots</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">imputed</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"plot_id"</span>, <span class="st">"elevation"</span>, <span class="st">"elevation_sd"</span>, <span class="st">"belt"</span>, <span class="st">"belt_agreement"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   plot_id elevation elevation_sd      belt belt_agreement</span></span>
-<span><span class="co">#&gt; 1    A101 1099.3857     93.83761   montane              1</span></span>
-<span><span class="co">#&gt; 2    A102  796.1698     86.63970   montane              1</span></span>
-<span><span class="co">#&gt; 3    A103 1315.7102     21.52360   montane              1</span></span>
-<span><span class="co">#&gt; 4    A104 1655.3939     22.68698 subalpine              1</span></span>
-<span><span class="co">#&gt; 5    A105 1204.4548     82.34686   montane              1</span></span>
-<span><span class="co">#&gt; 6    A106  708.1572     31.01231   montane              1</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">imputed</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PlotObservationID"</span>, <span class="st">"elevation_m"</span>, <span class="st">"elevation_m_fits_sd"</span>, <span class="st">"belt"</span>, <span class="st">"belt_fits_agree"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   PlotObservationID elevation_m elevation_m_fits_sd    belt belt_fits_agree</span></span>
+<span><span class="co">#&gt; 1              A101   1226.5061           242.55670 montane             1.0</span></span>
+<span><span class="co">#&gt; 2              A102   1058.4424           303.83783 montane             1.0</span></span>
+<span><span class="co">#&gt; 3              A103   1257.5709            38.32653 montane             1.0</span></span>
+<span><span class="co">#&gt; 4              A104   1368.0945           434.89838 montane             0.5</span></span>
+<span><span class="co">#&gt; 5              A105   1064.0530            10.81204 montane             1.0</span></span>
+<span><span class="co">#&gt; 6              A106    997.1517           345.47769 montane             1.0</span></span></code></pre></div>
 <div class="sourceCode" id="cb18"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a>regional <span class="op">=</span> rc.SuitePredictor.load(derived_dir)</span>
 <span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a>imputed <span class="op">=</span> regional.predict(my_species, header<span class="op">=</span>my_plots).to_pandas()</span>
-<span id="cb18-3"><a href="#cb18-3" tabindex="-1"></a>imputed[[<span class="st">"plot_id"</span>, <span class="st">"elevation"</span>, <span class="st">"elevation_sd"</span>, <span class="st">"belt"</span>, <span class="st">"belt_agreement"</span>]].head()</span>
-<span id="cb18-4"><a href="#cb18-4" tabindex="-1"></a><span class="co">#&gt;   plot_id    elevation  elevation_sd       belt  belt_agreement</span></span>
-<span id="cb18-5"><a href="#cb18-5" tabindex="-1"></a><span class="co">#&gt; 0    A101  1071.679443      9.147159    montane             1.0</span></span>
-<span id="cb18-6"><a href="#cb18-6" tabindex="-1"></a><span class="co">#&gt; 1    A102   779.587769     28.783226    montane             1.0</span></span>
-<span id="cb18-7"><a href="#cb18-7" tabindex="-1"></a><span class="co">#&gt; 2    A103  1299.252686     13.909081    montane             1.0</span></span>
-<span id="cb18-8"><a href="#cb18-8" tabindex="-1"></a><span class="co">#&gt; 3    A104  1620.115479     21.122658  subalpine             1.0</span></span>
-<span id="cb18-9"><a href="#cb18-9" tabindex="-1"></a><span class="co">#&gt; 4    A105  1019.817627    116.048767    montane             1.0</span></span></code></pre></div>
+<span id="cb18-3"><a href="#cb18-3" tabindex="-1"></a>imputed[[<span class="st">"PlotObservationID"</span>, <span class="st">"elevation_m"</span>, <span class="st">"elevation_m_fits_sd"</span>, <span class="st">"belt"</span>, <span class="st">"belt_fits_agree"</span>]].head()</span>
+<span id="cb18-4"><a href="#cb18-4" tabindex="-1"></a><span class="co">#&gt;   PlotObservationID  elevation_m  elevation_m_fits_sd     belt  belt_fits_agree</span></span>
+<span id="cb18-5"><a href="#cb18-5" tabindex="-1"></a><span class="co">#&gt; 0              A101  1006.124756           133.116959  montane              1.0</span></span>
+<span id="cb18-6"><a href="#cb18-6" tabindex="-1"></a><span class="co">#&gt; 1              A102   849.706665            37.144424  montane              1.0</span></span>
+<span id="cb18-7"><a href="#cb18-7" tabindex="-1"></a><span class="co">#&gt; 2              A103  1300.909912            12.518950  montane              1.0</span></span>
+<span id="cb18-8"><a href="#cb18-8" tabindex="-1"></a><span class="co">#&gt; 3              A104  1354.232422           163.040329  montane              1.0</span></span>
+<span id="cb18-9"><a href="#cb18-9" tabindex="-1"></a><span class="co">#&gt; 4              A105  1064.109375           106.191261  montane              1.0</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level2">

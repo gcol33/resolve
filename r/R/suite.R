@@ -2,8 +2,8 @@
 #'
 #' Load a released set of models scored as one: a directory holding a
 #' `manifest.json` and the weight files it names. Each target of the suite is
-#' predicted by several members (the same recipe trained under different
-#' seeds), and [resolve.predict.suite()] reports their combined prediction
+#' predicted by several members (the same recipe trained from different
+#' random starting points), and [resolve.predict.suite()] reports their combined prediction
 #' beside how far they agree.
 #'
 #' Loading reads and validates the manifest, compares every member file's size
@@ -150,24 +150,20 @@ resolve.seal_suite <- function(dir) {
 #' @param columns Named list renaming the manifest's input columns, with keys
 #'   among `plot_id`, `species_id`, `abundance`, `latitude`, `longitude`,
 #'   `genus`, `family`, `covariates`, `categoricals` (another key is an
-#'   error), `recorded` (a named list of regression target -> the column
-#'   holding its recorded value, `c(latitude, longitude)` for a location;
-#'   the gaps of each target named are fitted, see `gapFitting`, and
-#'   `recorded` is added to the target), for gap fitting
+#'   error), `recorded` (a named list mapping targets to recorded columns,
+#'   including a latitude and longitude pair for location), for gap fitting
 #'   `survey_year`, and for terrain correction `terrain` (a named list of
 #'   `elevation`, `elevation_1km`, `slope`, `slope_1km` and `uncertainty`
 #'   column names).
 #' @param batchSize Forward-pass chunk size per member (default 4096).
 #' @param keepMembers Also return every member's own prediction (default
 #'   `FALSE`).
-#' @param gapFitting Fit each target `columns$recorded` names from the
-#'   dataset's own complete plots: `NULL` (default) or `TRUE` with the
-#'   engine's settings, or a list of gap fitting settings (`candidates`,
-#'   `k_grid`, `spatial`, `matching_seed`, `n_folds`, `max_fold_share`,
-#'   `matching_sample`; see [resolve.fit_gaps()]). Adds `<target>_fitted` and
-#'   `<target>_fit_method` to [as.data.frame()] and a `gap_fit` (`fitted`,
-#'   `method`, `report`) to each fitted target. `FALSE` fits nothing, and
-#'   [as.data.frame()] then carries `<target>_recorded` instead.
+#' @param gapFitting Fit eligible gaps on recorded plots. The default chooses the
+#'   method with the lowest cross-validated error within each group. Supply
+#'   `list(candidates = "local_constant")` to use the recorded centre. A
+#'   single candidate's procedure error evaluates that fixed method in the outer
+#'   folds. `FALSE` fills eligible gaps with the raw model prediction.
+#'   See [resolve.fit_gaps()] for the other settings.
 #' @param names Resolve the species names against each target's vocabulary
 #'   before encoding: the path of the release's `names.json`, which maps
 #'   entered names and synonyms to the names the models learnt, or `TRUE` for
@@ -182,11 +178,15 @@ resolve.seal_suite <- function(dir) {
 #'   plots: `"field"` (or `TRUE`) reads the suite's terrain field at the
 #'   coordinates, `list(source = "grids", grids = dir)` elevation grids,
 #'   `"columns"` your own values named in `columns$terrain`. Adds
-#'   `<target>_terrain`, the weight of each source and the descriptors read to
-#'   [as.data.frame()], and a `terrain` result to each corrected target (see
+#'   `altitude_m_terrain` or `slope_deg_terrain` and the elevation-grid
+#'   descriptors to the plot table, and a `terrain` result to each corrected target (see
 #'   [resolve.terrain_correction()]).
 #'
-#' @return A `resolve_suite_predictions` list: `plot_ids`, and `targets`, a
+#' @param classificationLevel Selected EUNIS level (1, 2 or 3). The default
+#'   uses the level of the suite target.
+#' @return A `resolve_suite_predictions` list containing `plots` (completed plot
+#'   values and diagnostics), `columns` (their dictionary), `methods` (one row
+#'   per target and gap group), `plot_ids`, and `targets`, a
 #'   named list with one entry per target holding `value` (the combined
 #'   prediction; class codes for a vote, with the class labels in `label`; a
 #'   plots x 2 matrix of `latitude` and `longitude` in degrees for a spherical
@@ -210,7 +210,7 @@ resolve.seal_suite <- function(dir) {
 #' @export
 resolve.predict.suite <- function(suite, species, header = NULL, columns = NULL,
                                   batchSize = 4096L, keepMembers = FALSE, gapFitting = NULL,
-                                  names = NULL, maxEditDistance = 1L, terrain = NULL) {
+                                  names = NULL, maxEditDistance = 1L, terrain = NULL, classificationLevel = NULL) {
   if (!inherits(suite, "Rcpp_Suite")) {
     stop("suite must be loaded with resolve.load_suite()")
   }
@@ -222,6 +222,12 @@ resolve.predict.suite <- function(suite, species, header = NULL, columns = NULL,
     stop("keepMembers must be TRUE or FALSE")
   }
   options <- list(batch_size = as.integer(batchSize), keep_members = keepMembers)
+  options$output_schema <- system.file("schema", "output.json", package = "resolveR", mustWork = TRUE)
+  if (!is.null(classificationLevel)) {
+    if (length(classificationLevel) != 1L || !classificationLevel %in% 1:3)
+      stop("classificationLevel must be 1, 2 or 3")
+    options$classification_level <- as.integer(classificationLevel)
+  }
   if (!is.null(columns)) {
     if (!is.list(columns)) stop("columns must be a named list")
     options$columns <- columns
@@ -266,7 +272,7 @@ resolve.predict.suite <- function(suite, species, header = NULL, columns = NULL,
   label_of <- function(column) missing_text(as.character(unlist(raw$columns[[column]])))
   targets <- Map(function(t, name) {
     classes <- as.character(unlist(t$class_names))
-    seeds <- as.integer(unlist(t$member_seeds))
+    fit_ids <- as.integer(unlist(t$fit_ids))
     out <- list(
       value = t$value,
       label = NULL,
@@ -286,7 +292,7 @@ resolve.predict.suite <- function(suite, species, header = NULL, columns = NULL,
       status = t$status,
       limit = t$limit,
       class_names = classes,
-      member_seeds = seeds,
+      fit_ids = fit_ids,
       gap_fit = if (is.null(t$gap_fit)) NULL else .resolve_gap_fit(t$gap_fit),
       terrain = if (is.null(t$terrain)) NULL
                 else c(list(descriptor = t$terrain$descriptor, source = t$terrain$source,
@@ -307,18 +313,18 @@ resolve.predict.suite <- function(suite, species, header = NULL, columns = NULL,
       colnames(out$value) <- c("latitude", "longitude")
     }
     if (!is.null(t$members)) {
-      by_seed <- function(m) {
+      by_fit <- function(m) {
         m <- t(m)
-        colnames(m) <- paste0("seed", seeds)
+        colnames(m) <- paste0("fit", fit_ids)
         m
       }
       if (spherical) {
-        out$members <- list(latitude = by_seed(t$members$latitude),
-                            longitude = by_seed(t$members$longitude))
+        out$members <- list(latitude = by_fit(t$members$latitude),
+                            longitude = by_fit(t$members$longitude))
       } else {
-        members <- by_seed(t$members)
+        members <- by_fit(t$members)
         if (identical(t$combine, "vote")) {
-          labels <- vapply(seeds, function(s) label_of(paste0(name, "_seed", s)),
+          labels <- vapply(fit_ids, function(s) label_of(paste0(name, "_fit", s)),
                            character(nrow(members)))
           members <- matrix(labels, nrow = nrow(members), dimnames = dimnames(members))
         }
@@ -338,7 +344,13 @@ resolve.predict.suite <- function(suite, species, header = NULL, columns = NULL,
   for (name in setdiff(names(columns), "plot_id")) {
     if (is.character(unlist(columns[[name]]))) columns[[name]] <- missing_text(as.character(unlist(columns[[name]])))
   }
-  structure(list(plot_ids = plot_ids, targets = targets, columns = columns,
+  output <- jsonlite::fromJSON(raw$output_json, simplifyVector = TRUE)
+  plots <- as.data.frame(lapply(output$plots, function(column) {
+    if (is.list(column)) return(vapply(column, function(v) if (is.null(v)) NA else v, logical(1)))
+    column
+  }), check.names = FALSE, stringsAsFactors = FALSE)
+  structure(list(plots = plots, columns = output$columns, methods = output$methods,
+                 plot_ids = plot_ids, targets = targets, model_columns = columns,
                  probability_columns = as.character(unlist(raw$probability_columns))),
             class = "resolve_suite_predictions")
 }
@@ -346,34 +358,20 @@ resolve.predict.suite <- function(suite, species, header = NULL, columns = NULL,
 
 #' Flatten Suite Predictions to One Row per Plot
 #'
-#' The RESOLVE engine's prediction table, the columns `resolve predict --suite` writes:
-#' `plot_id`, then per target
-#' the prediction (`<target>`; for a vote also `<target>_code` and
-#' `<target>_agreement`; for a spherical mean `<target>_latitude` and
-#' `<target>_longitude`), its dispersion (`<target>_sd` for a mean,
-#' `<target>_circular_sd` for a bearing, `<target>_spread_km` for a spherical
-#' mean), `<target>_imputed` (logical, `FALSE` where none of the plot's species
-#' is recognised, so its values are `NA`), the four recognition columns, and,
-#' when present, `<target>_seed<N>`
-#' for each member (`<target>_seed<N>_latitude` and `_longitude` for a
-#' spherical mean); a gap-fitted target adds `<target>_fitted`
-#' (`<target>_fitted_latitude` / `_fitted_longitude`) and
-#' `<target>_fit_method`, and a target with recorded values but no gap fit
-#' `<target>_recorded` (logical) there instead; a terrain-corrected target
-#' `<target>_terrain`,
-#' `<target>_terrain_w_resolve`, `_w_dem`, `_w_dem_1km`, `<target>_dem` and
-#' `<target>_dem_1km`.
+#' The plot table keeps recorded values, fills eligible gaps, and reports
+#' provenance before model diagnostics. See `x$columns` for the dictionary.
 #'
 #' @param x A `resolve_suite_predictions` object from [resolve.predict.suite()].
 #' @param row.names,optional Ignored; present for the generic's signature.
-#' @param probabilities Also include each vote target's class probabilities,
-#'   `<target>_prob_<class>` (default `FALSE`).
+#' @param probabilities Include per-class probabilities in the detailed model table.
+#' @param details Return the detailed model table, including optional individual fits.
 #' @param ... Unused.
 #' @return A data.frame with one row per plot.
 #' @export
 as.data.frame.resolve_suite_predictions <- function(x, row.names = NULL, optional = FALSE,
-                                                    probabilities = FALSE, ...) {
-  columns <- x$columns
+                                                    probabilities = FALSE, details = probabilities, ...) {
+  if (!details) return(x$plots)
+  columns <- x$model_columns
   if (!probabilities) {
     columns <- columns[setdiff(names(columns), x$probability_columns)]
   }

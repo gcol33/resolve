@@ -4,6 +4,7 @@
 #include "resolve/enum_names.hpp"
 #include "resolve/number_text.hpp"
 #include "resolve/plot_columns.hpp"
+#include "resolve/suite_output.hpp"
 #include "resolve/sha256.hpp"
 #include "resolve/terrain_codec.hpp"
 #include "resolve/trainer.hpp"
@@ -795,6 +796,11 @@ std::vector<std::vector<double>> SuiteInput::plot_columns(const std::string& plo
     return read_plot_columns(header_, species_, plot_id_column, columns, plot_ids, role);
 }
 
+std::vector<std::string> SuiteInput::plot_text(const std::string& id, const std::string& column,
+                                               const std::vector<std::string>& plots) const {
+    return read_plot_text(header_, species_, id, {column}, plots, "recorded classification").front();
+}
+
 GapTables SuiteInput::gap_tables(const GapColumns& columns,
                                  const std::vector<std::string>& plot_ids) const {
     return read_gap_tables(header_, species_, columns, plot_ids);
@@ -1156,7 +1162,7 @@ std::vector<SuiteColumn> suite_prediction_columns(const SuitePredictions& predic
                                         t.recognition.abundance_share, n));
         if (t.members.defined()) {
             for (std::size_t m = 0; m < t.member_seeds.size(); ++m) {
-                const std::string seed = name + "_seed" + std::to_string(t.member_seeds[m]);
+                const std::string seed = name + "_fit" + std::to_string(t.member_seeds[m]);
                 const torch::Tensor member = t.members.select(0, static_cast<int64_t>(m));
                 if (rule.task == TaskType::Classification) {
                     columns.push_back(label_column(seed, member, t.class_names));
@@ -1621,8 +1627,14 @@ const std::vector<std::string>& SuitePredictor::species_vocabulary(const std::st
     throw std::invalid_argument("suite '" + manifest_.name + "' has no loaded target '" + target + "'");
 }
 
-SuitePredictions SuitePredictor::predict(const SuiteInput& input,
-                                         const SuitePredictOptions& options) {
+SuitePredictions SuitePredictor::predict(const SuiteInput& upload,
+                                         const SuitePredictOptions& requested) {
+    SuiteInput input = upload;
+    auto options = requested;
+    std::optional<SuiteOutput> plot_output;
+    if (!options.output_schema.empty()) {
+        plot_output.emplace(options.output_schema, input, manifest_, target_names(), options);
+    }
     if (manifest_.inputs.needs_header() && !input.has_header()) {
         throw std::invalid_argument(
             "suite '" + manifest_.name + "' reads plot-level columns (coordinates or "
@@ -1644,8 +1656,9 @@ SuitePredictions SuitePredictor::predict(const SuiteInput& input,
         if (users.empty()) continue;
 
         const Encoding& enc = *encodings_[e];
+        const auto model_roles = roles_for(roles, enc);
         const ResolveDataset dataset =
-            input.encode(roles_for(roles, enc), enc.vocabs, enc.config,
+            input.encode(model_roles, enc.vocabs, enc.config,
                          options.names ? &*options.names : nullptr);
 
         torch::Tensor perm;
@@ -1688,10 +1701,10 @@ SuitePredictions SuitePredictor::predict(const SuiteInput& input,
             }
 
             const torch::Tensor stack = reorder(torch::stack(member_values, 0), perm, 1);
-            torch::Tensor mean_probabilities;
+            torch::Tensor mean_probabilities, fit_probabilities;
             if (!member_probabilities.empty()) {
-                mean_probabilities = reorder(torch::stack(member_probabilities, 0).mean(0), perm, 0)
-                                         .to(torch::kFloat32);
+                fit_probabilities = reorder(torch::stack(member_probabilities), perm, 1);
+                mean_probabilities = fit_probabilities.mean(0).to(torch::kFloat32);
                 out.probabilities = mean_probabilities;
             }
             const CombinedPrediction combined = rule.combine_members(stack, mean_probabilities, spec);
@@ -1706,6 +1719,14 @@ SuitePredictions SuitePredictor::predict(const SuiteInput& input,
                 reorder(r.count_share, perm, 0), reorder(r.abundance_share, perm, 0)};
             out.species_names = dataset.species_names();
             withhold_unimputed(out);
+            if (plot_output) {
+                plot_output->model(spec, enum_to_name(loaded.members.front().predictor.model()->config().species_encoding),
+                              enc.config.representation == RepresentationMode::PresenceAbsence, model_roles);
+                if (spec.combine == SuiteCombine::Vote) {
+                    plot_output->classify(spec, out, fit_probabilities,
+                                          input, result.plot_ids);
+                }
+            }
         }
     }
     if (options.fits_gaps()) {
@@ -1714,6 +1735,7 @@ SuitePredictions SuitePredictor::predict(const SuiteInput& input,
         mark_recorded(input, options.columns, result);
     }
     if (options.terrain) correct_terrain(input, options.columns, *options.terrain, result);
+    if (plot_output) result.output = plot_output->tables(result, input, manifest_, options, dir_);
     return result;
 }
 

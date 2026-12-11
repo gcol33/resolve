@@ -157,7 +157,7 @@ inline const CommandSpec& predict_spec() {
                          "target; default every target of the suite."});
         flags.push_back({"--members", Arity::Flag, "", "",
                          "With --suite: also write every member's own\n"
-                         "prediction, '<target>_seed<N>'."});
+                         "prediction, '<target>_fit<N>'."});
         flags.push_back({"--no-verify", Arity::Flag, "", "",
                          "With --suite: skip comparing each member's size\n"
                          "and SHA-256 with the manifest before loading."});

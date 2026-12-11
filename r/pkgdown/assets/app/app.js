@@ -1,11 +1,12 @@
 // The page: read the user's tables, fetch the released models in the order
-// they are needed, predict, combine each target's seeds the way the engine's
+// they are needed, predict, combine each target's fits the way the engine's
 // suite does (suite.cpp), and show and export the result. Nothing leaves the
 // browser except the requests for the model files.
 
-import { COLUMNS, combineMean, combineSpherical, combineVote, encode, parseDouble, parseNumber, parseTable,
+import { COLUMNS, combineMean, combineSpherical, encode, parseDouble, parseNumber, parseTable,
          resolveName, sumByAncestor, withholdUnimputed } from "./resolve.js";
-import { describeGapMethod, gapSource } from "./gaps.js";
+import { describeGapMethod, GAP_METHODS } from "./gaps.js";
+import { allianceLookup, completeClasses, completeNumeric, recordedClass, outputColumns, outputZip } from "./output.js";
 import { eeaCell, eeaCellCode, eeaCellOutline } from "./geo.js";
 import { HttpRangeSource, HttpStatusError, TerrainCorrection, TerrainField, describePlots, fetchRange,
          withRetry } from "./terrain.js";
@@ -281,18 +282,17 @@ const FIELDS = {
   ],
   header: [
     { role: COLUMNS.plot, label: "Plot ID", required: true, names: PLOT_NAMES },
-    { role: COLUMNS.latitude, label: "Latitude", names: ["Latitude", "decimalLatitude", "lat"] },
-    { role: COLUMNS.longitude, label: "Longitude", names: ["Longitude", "decimalLongitude", "lon", "lng", "long"] },
-    { role: "Year", label: "Year", names: ["Year", "surveyyear"] },
+    { role: COLUMNS.latitude, label: "Latitude", input: "location", axis: 0 },
+    { role: COLUMNS.longitude, label: "Longitude", input: "location", axis: 1 },
+    { role: "Year", label: "Year", input: "year" },
     { role: "Month", label: "Month", names: ["Month", "surveymonth"] },
-    { role: "Date", label: "Date", names: ["eventDate", "Date", "surveydate", "relevedate"] },
-    { role: "Altitude (m)", label: "Altitude (m)",
-      names: ["Altitude (m)", "Altitude", "elevation", "minimumElevationInMeters"] },
-    { role: "Slope (°)", label: "Slope (°)", names: ["Slope (°)", "Slope"] },
-    { role: "Relevé area (m²)", label: "Plot area (m²)",
-      names: ["Relevé area (m²)", "Releve area", "plotarea", "area", "sampleSizeValue"] },
-    { role: UNCERTAINTY, label: "Location uncertainty (m)",
-      names: [UNCERTAINTY, "coordinateUncertaintyInMeters", "locationuncertainty", "uncertainty"] },
+    { role: "Date", label: "Date", input: "date" },
+    { role: "Altitude (m)", label: "Altitude (m)", input: "altitude" },
+    { role: "Slope (°)", label: "Slope (°)", input: "slope" },
+    { role: "Relevé area (m²)", label: "Plot area (m²)", input: "area" },
+    { role: "EUNIS", label: "EUNIS habitat code", input: "eunis" },
+    { role: "Alliance", label: "Alliance code", input: "alliance" },
+    { role: UNCERTAINTY, label: "Location uncertainty (m)", input: "uncertainty" },
   ],
 };
 const key = (s) => s.toLowerCase().replace(/[^a-z0-9%]/g, "");
@@ -304,7 +304,7 @@ function recognise(which, cols) {
   const keyed = new Map();
   for (const c of cols) if (!keyed.has(key(c))) keyed.set(key(c), c);
   return Object.fromEntries(FIELDS[which].map((f) =>
-    [f.role, f.names.map((n) => keyed.get(key(n))).find(Boolean) ?? ""]));
+    [f.role, (f.names ?? state.schema.inputs[f.input][f.axis ?? 0]).map((n) => keyed.get(key(n))).find(Boolean) ?? ""]));
 }
 
 // The plot fields come from the species table, first record per plot, when
@@ -502,8 +502,20 @@ function recordedCount(t) {
 const isHabitat = (t) => Boolean(t.level || t.read_at);
 const choiceName = (t) => (isHabitat(t) ? "eunis" : t.name);
 
+function canonicalRecord(target, raw) {
+  const level = target.readAt ?? target.level;
+  return recordedClass(raw, level, state.habitats[level]?.ancestors,
+    isHabitat(target) ? null : state.alliances).value;
+}
+
 function fullyRecorded(name) {
-  const t = state.suites.flatMap((s) => s.targets).find((x) => choiceName(x) === name);
+  const t = chosenModel(name) ?? state.suites.flatMap(s => s.targets).find(x => choiceName(x) === name);
+  if (!t) return false;
+  if (t.combine === "vote") {
+    const field = isHabitat(t) ? "EUNIS" : "Alliance";
+    const rows = state.tables.header?.rows;
+    return rows?.length && rows.every(r => canonicalRecord(t, r[field]));
+  }
   const c = recordedCount(t);
   return c !== null && c.total > 0 && c.recorded === c.total;
 }
@@ -606,6 +618,7 @@ function refreshInputs() {
   $("header-error").textContent = missingHeader ? "Choose the plot ID column of the header table."
     : unlinked ? "No plot ID is in both tables: choose the plot ID columns that identify the same plots." : "";
   $("run").disabled = !species || missing || missingHeader || unlinked;
+  if (state.result) { state.result.complete = false; $("download").disabled = true; }
   if (state.suites) {
     renderTargets();
     if (state.tablesRead) startPreload();
@@ -757,7 +770,7 @@ function startBusy(members, targets) {
 // The share of the run done, in steps: each model's download still to come
 // at the start (the share of its graph received since), each model's
 // predictions (finished, or the share of its batches run), and each
-// variable's combining of its seeds with its gap fitting and terrain
+// variable's combining of its fits with its gap fitting and terrain
 // correction.
 function showBusy() {
   if ($("busy").hidden) return;
@@ -788,16 +801,35 @@ async function run() {
   const targets = chosenTargets();
   const header = headerRows(), species = state.tables.species.rows;
   $("run").disabled = true;
+  for (const id of ["species-file", "targets"]) $(id).closest(".card").inert = true;
   status("Starting…");
-  const result = { plotIds: null, columns: [], recognised: null, coords: null };
+  $("download").disabled = true;
+  $("results").setAttribute("aria-busy", "true");
+  const result = { plotIds: [...new Set(header.map(r => String(r[COLUMNS.plot])))], fields: {}, models: [],
+                   variables: { done: 0, total: targets.length }, unknown: [], coords: null, fitEnabled: gapsOn() };
+  const full = [...new Set(state.suites.flatMap(s => s.targets.map(choiceName)))].filter(fullyRecorded);
+  for (const name of full) {
+    const target = chosenModel(name) ?? state.suites.flatMap(s => s.targets).find(t => choiceName(t) === name);
+    if (target.combine === "vote") {
+      const field = isHabitat(target) ? "EUNIS" : "Alliance";
+      const names = target.name === "alliance" ? state.alliances.names : state.habitats[target.readAt ?? target.level]?.names ?? target.class_names ?? {};
+      const values = gapPlots(result).rows.map(r => canonicalRecord(target, r[field]));
+      result.fields[targetKey(target)] = { value: values, name: values.map(v => names[v] ?? ""), source: values.map(() => "recorded") };
+      result.models.push({ target, status: "fully recorded" });
+    } else addNumeric(result, target, null);
+  }
   state.result = result;
   const started = performance.now();
   $("s-time").textContent = "…";
   preload(targets).catch((e) => status(`Download failed: ${e.message}`));
   startBusy(targets.flatMap((t) => t.members), targets.length);
   try {
-    await predictTargets(result, targets, header, species);
+    if (targets.length) await predictTargets(result, targets, header, species);
+    result.complete = true;
+    render();
   } finally {
+    for (const id of ["species-file", "targets"]) $(id).closest(".card").inert = false;
+    $("results").removeAttribute("aria-busy");
     stopBusy();
     $("run").disabled = false;
   }
@@ -810,7 +842,7 @@ const duration = (s) => (s < 60 ? `${s.toFixed(1)} s` : `${Math.floor(s / 60)} m
 let runs = 0;
 
 // Every model of every target is handed to the pool at once; the targets are
-// combined and shown in order as their seeds come back.
+// combined and shown in order as their fits finish.
 async function predictTargets(result, targets, header, species) {
   const runId = ++runs;
   const aliases = await nameLookup();
@@ -837,14 +869,13 @@ async function predictTargets(result, targets, header, species) {
   };
   const pending = targets.map((t) => Promise.all(t.members.map(member)));
   pending.forEach((p) => p.catch(() => {}));
-  result.variables = { done: 0, total: targets.length };
+  result.release = (await openPack()).version;
   for (const [i, target] of targets.entries()) {
     const done = await pending[i];
     const meta0 = done[0].meta, outputs = done.map((d) => d.out);
     const { encoded, rows, moved } = encodings.get(done[0].sig);
-    result.plotIds ??= encoded.plotIds;
-    result.recognised ??= Float64Array.from(encoded.unknownFraction, (f) => 1 - f);
-    result.unknown ??= unrecognised(meta0, rows, new Set(encoded.plotIds));
+    result.recognised ??= encoded.recognisedShare;
+    if (i === 0) result.unknown = unrecognised(meta0, rows, new Set(encoded.plotIds));
     result.moved ??= moved;
     await addTarget(result, target, meta0, outputs, encoded);
     if (!result.coords && meta0.has_coordinates) {
@@ -854,92 +885,89 @@ async function predictTargets(result, targets, header, species) {
     result.variables.done = i + 1;
     busy.combined += 1;
     showBusy();
-    render();
   }
 }
 
-// Whether each plot records a target in the tables, in the prediction's plot
-// order (1 / 0); null where the tables record it on no plot.
-function recordedMask(result, target) {
-  const count = recordedCount(target);
-  if (!count || count.recorded === 0) return null;
-  const { num } = gapPlots(result);
-  const values = target.outputs.map(num);
-  return Uint8Array.from(values[0], (_, p) => values.every((v) => Number.isFinite(v[p])));
-}
-
-// A target the tables record on some plots but not all, whose gaps were not
-// fitted: whether each plot records it, as the engine's `<target>_recorded`
-// column (TRUE / FALSE). A gap fit's method column says it otherwise, and a
-// target recorded on no plot is imputed on every one.
-function pushRecorded(result, target, mask = recordedMask(result, target)) {
-  if (!mask || mask.every(Boolean)) return;
-  result.columns.push({ name: `${label(target)}, recorded`, values: Array.from(mask, (m) => (m ? "TRUE" : "FALSE")) });
-}
-
-// A unit as the manifest writes it (m^2), in the page's typography (m²).
 const unitText = (u) => u.replace(/\^2\b/g, "²").replace(/\^3\b/g, "³");
+const targetKey = t => isHabitat(t) ? `eunis_l${t.readAt ?? t.level}` : t.name;
+
+function addNumeric(result, target, model, fit = null) {
+  const { num } = gapPlots(result);
+  const position = target.combine === "spherical_mean";
+  const records = target.outputs.map(num);
+  const axes = model && (position ? [model.lat, model.lon] : [model.value]);
+  const { source, method, values } = completeNumeric(records, axes, fit, model?.eligible);
+  const fields = result.fields[target.name] ??= {};
+  Object.assign(fields, { source, method });
+  if (position) {
+    [fields.latitude, fields.longitude] = values;
+    if (chosen.header[UNCERTAINTY]) {
+      fields.uncertainty = num(UNCERTAINTY).map((u, p) => source[p] === "recorded" && u >= 0 ? u : NaN);
+    }
+    result.filledCoords = fields.latitude.map((lat, p) => [lat, fields.longitude[p]]);
+    if (model) Object.assign(fields, { latitude_model: model.lat, longitude_model: model.lon, spread: model.km });
+  } else {
+    fields.value = values[0];
+    if (model) Object.assign(fields, { model: model.value, spread: model.sd });
+    const entry = { kind: "number", name: target.name, label: label(target), units: unitText(target.units ?? ""),
+                    plotValue: fields.value, recorded: source.map(s => s === "recorded"), imputed: model?.eligible ?? [] };
+    const summary = result.summary ??= [];
+    const i = summary.findIndex(s => s.name === target.name);
+    if (i < 0) summary.push(entry); else summary[i] = entry;
+  }
+  if (!model) result.models.push({ target, status: "fully recorded" });
+}
 
 async function addTarget(result, target, meta, outputs, encoded) {
-  const n = encoded.n;
-  const units = target.units ? ` (${unitText(target.units)})` : "";
-  const imputed = encoded.imputed;
-  (result.imputed ??= []).push({ label: label(target), mask: imputed });
+  const n = encoded.n, eligible = encoded.imputed;
+  (result.imputed ??= []).push({ label: targetKey(target), mask: eligible });
+  const roles = [COLUMNS.species];
+  if (meta.representation !== "presence_absence") roles.push(COLUMNS.abundance);
+  if (meta.use_taxonomy) roles.push(COLUMNS.genus, COLUMNS.family);
+  const modelInputs = [...roles.map(role => chosen.species[role]).filter(Boolean),
+    ...target.inputs.map(role => chosen.header[role] || role)];
+  const run = { target, modelInputs, status: result.fitEnabled ? "no recorded values" : "off" };
+  result.models.push(run);
   if (target.combine === "vote") {
     const head = meta.targets[0];
     const coarse = target.readAt ? target.read_at[target.readAt] : null;
-    const classes = coarse ? coarse.classes : head.classes;
-    const probs = outputs.map((o) => (coarse ? sumByAncestor(o[head.name], n, coarse.index, classes.length) : o[head.name]));
-    const c = withholdUnimputed(combineVote(probs, classes.length, n), imputed);
-    result.columns.push({ name: `${label(target)}`, values: Array.from(c.value, (v) => classes[v]) },
-                        { name: `${label(target)} seed agreement`, values: Array.from(c.agreement), digits: 2 },
-                        { name: `${label(target)} probability`, digits: 3,
-                          values: Array.from(c.value, (v, p) => (v < 0 ? NaN : c.mean[p * classes.length + v])) });
-    (result.summary ??= []).push({ kind: "class", name: target.name, label: label(target), classes, value: c.value,
-                                   imputed, names: coarse ? coarse.names : target.class_names ?? {} });
-  } else if (target.combine === "spherical_mean") {
-    const [latName, lonName] = target.outputs;
-    const c = withholdUnimputed(combineSpherical(outputs.map((o) => o[latName]), outputs.map((o) => o[lonName]), n),
-                                imputed);
-    result.columns.push({ name: "Imputed latitude", values: Array.from(c.lat), digits: 4 },
-                        { name: "Imputed longitude", values: Array.from(c.lon), digits: 4 },
-                        { name: "Location seed spread (km)", values: Array.from(c.km), digits: 1 });
-    result.predictedCoords = Array.from(c.lat, (la, p) => [la, c.lon[p]]);
-    const raw = new Float64Array(2 * n);
-    c.lat.forEach((la, p) => { raw[2 * p] = la; raw[2 * p + 1] = c.lon[p]; });
-    const fit = await fillGaps(result, target, "geographic", raw);
-    if (fit) {
-      result.columns.push({ name: "Imputed latitude, calibrated", values: Array.from(c.lat, (_, p) => fit.fitted[2 * p]), digits: 4 },
-                          { name: "Imputed longitude, calibrated", values: Array.from(c.lat, (_, p) => fit.fitted[2 * p + 1]), digits: 4 },
-                          { name: "Location, source", values: Array.from(fit.method, gapSource) });
-      result.filledCoords = Array.from(c.lat, (_, p) => [fit.fitted[2 * p], fit.fitted[2 * p + 1]]);
-    } else {
-      pushRecorded(result, target);
-    }
-  } else {
-    const name = target.outputs[0];
-    const c = withholdUnimputed(combineMean(outputs.map((o) => o[name]), n), imputed);
-    result.columns.push({ name: `${label(target)}${units}`, values: Array.from(c.value), digits: 1 },
-                        { name: `${label(target)} seed SD`, values: Array.from(c.sd), digits: 1 });
-    const entry = { kind: "number", name: target.name, label: label(target), units: unitText(target.units ?? ""),
-                    value: c.value, imputed };
-    (result.summary ??= []).push(entry);
-    const fit = await fillGaps(result, target, meta.targets[0].log1p ? "log" : "linear", c.value);
-    const mask = recordedMask(result, target);
-    if (fit) {
-      result.columns.push({ name: `${label(target)}${units}, calibrated`, values: Array.from(fit.fitted), digits: 1 },
-                          { name: `${label(target)}, source`, values: Array.from(fit.method, gapSource) });
-    } else {
-      pushRecorded(result, target, mask);
-    }
-    // Each plot's value as the map shows it: the recorded one where the
-    // tables hold it, else the gap fit's, else the combined prediction.
-    const recorded = mask && gapPlots(result).num(target.outputs[0]);
-    const filled = fit ? fit.fitted : c.value;
-    Object.assign(entry, { recorded: mask,
-                           plotValue: Float64Array.from(filled, (v, p) => (mask?.[p] ? recorded[p] : v)) });
-    if (target.terrain && terrainOn()) await addTerrain(result, target, c, encoded, units);
+    const hierarchy = target.name === "alliance" ? state.alliances : null;
+    const classes = hierarchy ? head.classes.map(hierarchy.codeOf) : coarse?.classes ?? head.classes;
+    const names = hierarchy?.names ?? coarse?.names ?? target.class_names ?? {};
+    const probs = outputs.map(o => coarse ? sumByAncestor(o[head.name], n, coarse.index, classes.length) : o[head.name]);
+    const ancestors = state.habitats[target.readAt ?? target.level]?.ancestors;
+    const records = gapPlots(result).rows.map(r => r?.[isHabitat(target) ? "EUNIS" : "Alliance"]);
+    const fields = completeClasses(probs, classes, records, eligible, target.readAt ?? target.level, ancestors, hierarchy);
+    fields.name = fields.value.map(code => names[code] ?? "");
+    result.fields[targetKey(target)] = fields;
+    const shown = [...new Set([...classes, ...fields.value.filter(Boolean)])];
+    const indices = new Map(shown.map((code, i) => [code, i]));
+    (result.summary ??= []).push({ kind: "class", name: target.name, label: label(target), classes: shown,
+                                  value: fields.value.map(c => indices.get(c) ?? -1), imputed: eligible, names });
+    run.status = "classification";
+    return;
   }
+  const position = target.combine === "spherical_mean";
+  const [a, b] = target.outputs;
+  const c = withholdUnimputed(position ? combineSpherical(outputs.map(o => o[a]), outputs.map(o => o[b]), n)
+                                       : combineMean(outputs.map(o => o[a]), n), eligible);
+  c.eligible = eligible;
+  run.scale = position ? "geographic" : meta.targets[0].log1p ? "log" : "linear";
+  const raw = position ? Float64Array.from({ length: 2 * n }, (_, i) => (i % 2 ? c.lon : c.lat)[i >> 1]) : c.value;
+  const count = recordedCount(target);
+  if (result.fitEnabled && count?.recorded && count.recorded < count.total) {
+    const { num, species, coordinates, years } = gapPlots(result);
+    const axes = target.outputs.map(num);
+    run.job = { target: { name: target.name, scale: run.scale, period: target.period ?? 360 },
+                raw, recorded: Float64Array.from(raw, (_, i) => axes[i % axes.length][Math.floor(i / axes.length)]),
+                plots: { species, coordinates, years } };
+    run.model = c;
+    run.fit = await fitInWorker(run.job);
+    run.automatic = run.fit.report;
+    run.choices = {};
+  }
+  addNumeric(result, target, c, run.fit);
+  if (target.terrain && terrainOn()) await addTerrain(result, target, c, encoded);
 }
 
 // ---------------------------------------------------------------------------
@@ -974,9 +1002,9 @@ async function describeTerrain(suite, coordinates) {
 // A target's terrain correction applied to its combined prediction, as the
 // engine's suite applies it (suite.cpp, correct_terrain): the prediction, the
 // elevation model's value at the plot and over the 1 km around it, the
-// plot's location uncertainty, the seeds' spread, and the share of the plot's
+// plot's location uncertainty, the fits' spread, and the share of the plot's
 // species the target's models recognise and their number.
-async function addTerrain(result, target, c, encoded, units) {
+async function addTerrain(result, target, c, encoded) {
   const { coordinates, num } = gapPlots(result);
   if (!coordinates) return;
   try {
@@ -990,11 +1018,10 @@ async function addTerrain(result, target, c, encoded, units) {
     const r = correction.apply({
       prediction: c.value, dem: elevation ? d.elevation : d.slope, dem_1km: elevation ? d.elevation_1km : d.slope_1km,
       uncertainty_m: num(UNCERTAINTY), spread: c.sd, recognised_share: recognised, n_species: encoded.nSpecies });
-    const model = "elevation model";
-    result.columns.push(
-      { name: `${label(target)}, terrain corrected${units}`, values: Array.from(r.corrected), digits: 1 },
-      { name: `${label(target)}, ${model}${units}`, values: Array.from(elevation ? d.elevation : d.slope), digits: 1 },
-      { name: `${label(target)}, ${model} over 1 km${units}`, values: Array.from(elevation ? d.elevation_1km : d.slope_1km), digits: 1 });
+    Object.assign(result.fields[target.name], {
+      terrain: Array.from(r.corrected, (v, p) => r.applied[p] ? v : NaN),
+      dem: elevation ? d.elevation : d.slope, dem_1km: elevation ? d.elevation_1km : d.slope_1km,
+    });
   } catch (e) {
     (result.notes ??= []).push(`Terrain correction of ${label(target).toLowerCase()} failed: ${e.message}`);
     status(`Terrain correction of ${label(target).toLowerCase()} failed: ${e.message}`);
@@ -1031,6 +1058,7 @@ function gapPlots(result) {
     species: present.map((s) => Int32Array.from(s).sort()),
     coordinates,
     years: found.has("Year") ? num("Year") : null,
+    rows,
     num,
   };
   return result.gapPlots;
@@ -1067,25 +1095,6 @@ const partlyRecorded = (t) => {
   return c !== null && c.recorded >= 2 && c.recorded < c.total;
 };
 
-// A target the tables record on some plots: the gaps fitted from the
-// complete plots (gaps.js, the engine's gap fitting), its report kept for the
-// summary. Null when the tables record it on no plot or on every plot.
-async function fillGaps(result, target, scale, raw) {
-  if (!gapsOn()) return null;
-  const count = recordedCount(target);
-  if (!count || count.recorded === 0 || count.recorded === count.total) return null;
-  const { num, ...plots } = gapPlots(result);
-  const columns = target.outputs.map(num);
-  const recorded = new Float64Array(raw.length);
-  const d = columns.length;
-  for (let p = 0; p < raw.length / d; p++) for (let j = 0; j < d; j++) recorded[p * d + j] = columns[j][p];
-  status(`Calibrating the imputed ${label(target).toLowerCase()} on the plots recording it…`);
-  const fit = await fitInWorker({ target: { name: target.name, scale, period: target.period ?? 360 },
-                                  raw: Float64Array.from(raw), recorded, plots });
-  (result.gaps ??= []).push({ target, scale, report: fit.report });
-  return fit;
-}
-
 const LABELS = { eunis: "EUNIS habitat", eunis_l2: "EUNIS habitat, level 2", eunis_l3: "EUNIS habitat, level 3",
                  alliance: "Alliance (EuroVegChecklist)",
                  altitude: "Altitude", slope: "Slope", area: "Plot area", year: "Survey year", location: "Location" };
@@ -1105,8 +1114,8 @@ const tablePage = { cols: [], n: 0, page: 0 };
 
 function format(v, digits) {
   if (typeof v === "string") return v;
-  if (v === undefined || Number.isNaN(v)) return "";
-  return digits === undefined ? String(v) : v.toFixed(digits);
+  if (v == null || Number.isNaN(v)) return "";
+  return digits === undefined ? String(v) : String(Number(v.toFixed(digits)));
 }
 
 function tablePageCount() { return Math.max(1, Math.ceil(tablePage.n / ROWS_PAGE)); }
@@ -1120,7 +1129,7 @@ function showTablePage(page) {
   const rows = [];
   for (let p = start; p < end; p++) {
     const flag = tablePage.flagged?.[p] ? ' class="not-imputed"' : "";
-    rows.push(`<tr${flag}>${cols.map((c) => `<td>${escape(format(c.values[p], c.digits))}</td>`).join("")}</tr>`);
+    rows.push(`<tr${flag}>${cols.map(c => { const v = escape(format(c.values[p], c.digits)); return `<td title="${v}">${v}</td>`; }).join("")}</tr>`);
   }
   $("table").tBodies[0].innerHTML = rows.join("");
   $("table").parentElement.scrollTop = 0;
@@ -1134,14 +1143,24 @@ function showTablePage(page) {
 function render() {
   const r = state.result;
   const imputed = imputedColumn(r);
-  const cols = [{ name: "Plot", values: r.plotIds },
-                { name: "Imputed", values: imputed },
-                { name: "Species recognised (share of cover)", values: Array.from(r.recognised), digits: 2 },
-                ...r.columns];
-  const head = `<tr>${cols.map((c) => `<th scope="col">${escape(c.name)}</th>`).join("")}</tr>`;
-  $("table").innerHTML = `<thead>${head}</thead><tbody></tbody>`;
+  r.fields._ = { id: r.plotIds, share: r.recognised, eligible: r.imputed?.length ? imputed : null };
+  const cols = outputColumns(state.schema, r.fields).map(c => ({ ...c,
+    digits: c.unit === "degrees" || c.role === "agreement" || c.role === "probability" || c.role === "share" ? 4 : 2 }));
+  const widths = cols.map(c => Math.max(c.role === "name" ? 52 : c.role === "method" ? 24 : 12, c.name.length + 3));
+  const table = $("table"), wrap = table.parentElement;
+  const previous = r.page == null ? null : { top: wrap.scrollTop, left: wrap.scrollLeft };
+  table.style.width = `${widths.reduce((sum, width) => sum + width, 0)}ch`;
+  const group = widths.map(width => `<col style="width:${width}ch">`).join("");
+  const head = cols.map(c => `<th scope="col" tabindex="0" title="${escape(c.definition)}" aria-label="${escape(c.name + ". " + c.definition)}">${escape(c.name)}</th>`).join("");
+  table.innerHTML = `<colgroup>${group}</colgroup><thead><tr>${head}</tr></thead><tbody></tbody>`;
+  const help = $("column-help");
+  for (const th of $("table").tHead.rows[0].cells) {
+    th.onfocus = th.onmouseenter = () => { help.textContent = th.title; };
+    th.onblur = th.onmouseleave = () => { help.textContent = ""; };
+  }
   Object.assign(tablePage, { cols, n: r.plotIds.length, flagged: imputed.map((v) => v !== "yes") });
-  showTablePage(0);
+  showTablePage(r.page ?? 0);
+  if (previous) wrap.scrollTo(previous.left, previous.top);
   $("results").hidden = false;
   renderStats(r);
   renderVariable(r);
@@ -1149,8 +1168,8 @@ function render() {
   renderNotImputed(r, imputed);
   renderUnknown(r);
   renderMoved(r);
-  renderMap(r);
-  $("download").disabled = false;
+  renderMap(r, !previous);
+  $("download").disabled = !r.complete || Boolean(r.refitting);
 }
 
 // The name lookup (names.json.gz beside the models, names.json gzipped): names
@@ -1598,32 +1617,94 @@ function gridMarks(view, coords, located, km, pixels) {
   return { marks, legend: { groups: legendGroups(view, counts), keys: [] } };
 }
 
-// Per fitted target: how many gaps, which method filled them, and the error
-// estimated for the whole choice (nested cross-validation on the plots
-// recording the value) beside the model's own cross-validated error.
+function methodRows(result) {
+  return result.models.flatMap(run => {
+    const { target, scale, fit, automatic } = run, key = targetKey(target);
+    const fields = result.fields[key], report = fit?.report;
+    const ran = run.status !== "fully recorded";
+    const metric = scale === "geographic" ? "median_great_circle_distance" : "mean_absolute_error";
+    const unit = scale === "log" ? "log1p" : scale === "geographic" ? "km" : target.units;
+    const variable = state.schema.columns.find(c => c.target === key && c.role === "source").name.replace(/_source$/, "");
+    const base = { variable, gap_group: "all", fit_status: report ? report.skipped || "no eligible gaps" : run.status,
+      model_release: ran ? result.release : "", suite: ran ? target.suite.name : "", encoder: ran ? target.encoder : "",
+      member_ids: ran ? target.members.join("|") : "", model_inputs: ran ? run.modelInputs.join("|") : "",
+      classification_level: isHabitat(target) ? target.readAt ?? target.level : "",
+      n_complete: report?.n_complete ?? fields.source.filter(s => s === "recorded").length,
+      n_gaps: report?.n_gaps ?? fields.source.filter(s => s !== "recorded").length,
+      selection: "automatic" };
+    if (!report?.groups.length) {
+      if (ran && target.combine !== "vote") Object.assign(base, { selected_method: "resolve", method_description: describeGapMethod(1, [], scale) });
+      return [base];
+    }
+    return report.groups.map(g => {
+      const errors = new Map(automatic.groups.find(a => a.group === g.group).cv_error);
+      return { ...base, gap_group: g.group, fit_status: "fitted", selected_method: GAP_METHODS[g.method],
+        method_description: describeGapMethod(g.method, g.k, scale), selection: run.choices[g.group] ? "user" : "automatic",
+        species_k: new Map(g.k).get("species"), spatial_k: new Map(g.k).get("spatial"),
+        n_complete: g.n_complete, n_gaps: g.n_gaps, n_scored: g.n_estimated, n_folds: report.folds?.n_folds,
+        error_metric: metric, error_unit: unit, selected_method_cv_error: errors.get(g.method),
+        raw_model_cv_error: errors.get(1), procedure_cv_error: g.estimated_error };
+    });
+  });
+}
+
 function renderGaps(r) {
   const box = $("gaps");
-  box.innerHTML = (r.gaps ?? []).map(({ target, scale, report }) => {
-    const unit = { linear: target.units ? ` ${target.units}` : "", log: " (absolute error of log1p)",
-                   circular: "°", geographic: " km (median)" }[scale];
-    const digits = scale === "log" ? 3 : 1;
-    const skipped = report.n_not_imputed ? ` (and in ${report.n_not_imputed.toLocaleString()} not imputed)` : "";
-    const head = `${label(target)}: missing in ${report.n_gaps.toLocaleString()} of ${(report.n_gaps + report.n_complete).toLocaleString()} plots${skipped}`;
-    if (report.skipped) return `<li>${escape(head)}, imputed with the model's value (${escape(report.skipped)}).</li>`;
-    const several = report.groups.length > 1;
-    const groups = report.groups.map((g) => {
-      const modelError = g.cv_error.find(([m]) => m === 1)?.[1];
-      const where = several ? `${g.n_gaps.toLocaleString()} ${g.group === "located" ? "with" : "without"} coordinates ` : "";
-      const how = `${where}imputed from ${describeGapMethod(g.method, g.k, scale)}`;
-      if (!Number.isFinite(g.estimated_error)) return how;
-      const versus = g.method === 1 || !Number.isFinite(modelError) ? "" : `, ${modelError.toFixed(digits)}${unit} with the model's value alone`;
-      return `${how}, estimated error ${g.estimated_error.toFixed(digits)}${unit}${versus}`;
-    });
-    const basis = report.groups.some((g) => Number.isFinite(g.estimated_error))
-      ? ` Errors are cross-validated on the ${report.n_complete.toLocaleString()} plots that record it.` : "";
-    return `<li>${escape(`${head}${several ? ". " : ", "}${groups.join("; ")}.${basis}`)}</li>`;
-  }).join("");
-  box.hidden = !box.innerHTML;
+  box.replaceChildren();
+  r.models.forEach(run => {
+    const report = run.fit?.report;
+    if (!report) return;
+    if (!report.groups.length) {
+      const info = document.createElement("li");
+      info.textContent = `${label(run.target)}: ${report.skipped || "no eligible gaps"}.`;
+      box.append(info);
+    }
+    for (const group of report.groups) {
+      const li = document.createElement("li"), caption = document.createElement("label");
+      const select = document.createElement("select"), error = document.createElement("span");
+      select.className = "form-select form-select-sm";
+      const auto = run.automatic.groups.find(g => g.group === group.group);
+      const k = run.automatic.neighbours.map(n => [n.kind, n.k]);
+      const unit = run.scale === "geographic" ? "km" : run.scale === "log" ? "log1p" : run.target.units;
+      const number = value => Number.isFinite(value) ? `${Number(value.toPrecision(4))} ${unit}` : "unavailable";
+      const groupLabel = report.groups.length > 1 ? (group.group === "located" ? " with coordinates" : " without coordinates") : "";
+      caption.textContent = `${label(run.target)} gap method${groupLabel}`;
+      select.add(new Option("Automatic (lowest cross-validated error)", ""));
+      for (const [m, cv] of auto.cv_error) {
+        select.add(new Option(`${describeGapMethod(m, k, run.scale)} (${number(cv)})`, GAP_METHODS[m]));
+      }
+      select.value = run.choices[group.group] ?? "";
+      error.textContent = `Selected: ${describeGapMethod(group.method, group.k, run.scale)}. Held-out error: ${number(group.estimated_error)}.`;
+      select.onchange = async () => {
+        if (r !== state.result || r.refitting) return;
+        const choices = { ...run.choices, [group.group]: select.value };
+        r.page = tablePage.page;
+        r.refitting = true;
+        for (const id of ["species-file", "targets"]) $(id).closest(".card").inert = true;
+        $("download").disabled = $("run").disabled = true;
+        for (const control of box.querySelectorAll("select")) control.disabled = true;
+        $("results").setAttribute("aria-busy", "true");
+        try {
+          const fit = await fitInWorker({ ...run.job, candidates: choices });
+          Object.assign(run, { fit, choices });
+          addNumeric(r, run.target, run.model, fit);
+        } catch (e) { status(`Gap fitting failed: ${e.message}`); }
+        finally {
+          r.refitting = false;
+          for (const id of ["species-file", "targets"]) $(id).closest(".card").inert = false;
+          $("results").removeAttribute("aria-busy");
+          $("run").disabled = false;
+          render();
+          document.getElementById(select.id)?.focus({ preventScroll: true });
+        }
+      };
+      select.id = `method-${targetKey(run.target)}-${group.group}`;
+      caption.htmlFor = select.id;
+      li.append(caption, select, error);
+      box.append(li);
+    }
+  });
+  box.hidden = !box.childElementCount;
 }
 
 // The plots on the map in the chosen variable's colours, one by one or on
@@ -1794,20 +1875,11 @@ async function downloadMap() {
 
 function download() {
   const r = state.result;
-  const cols = [{ name: "PlotObservationID", values: r.plotIds },
-                { name: "Imputed", values: imputedColumn(r) },
-                { name: "Species recognised (share of cover)", values: Array.from(r.recognised), digits: 4 },
-                ...r.columns.map((c) => ({ ...c, digits: c.digits === undefined ? undefined : c.digits + 2 }))];
-  const quote = (s) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
-  const lines = [cols.map((c) => quote(c.name)).join(",")];
-  for (let p = 0; p < r.plotIds.length; p++) {
-    lines.push(cols.map((c) => quote(format(c.values[p], c.digits))).join(","));
-  }
-  const blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv" });
-  const a = Object.assign(document.createElement("a"),
-                          { href: URL.createObjectURL(blob), download: "imputed.csv" });
-  a.click();
-  URL.revokeObjectURL(a.href);
+  if (!r?.complete || r.refitting) return;
+  const blob = outputZip(state.schema, outputColumns(state.schema, r.fields), methodRows(r));
+  const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "resolve.zip" });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
 const escape = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -1826,7 +1898,7 @@ function renderTargets() {
   box.innerHTML = models.map(([name, t]) => {
     const c = partlyRecorded(t) ? recordedCount(t) : null;
     const gaps = c && gapsOn()
-      ? `; ${(c.total - c.recorded).toLocaleString()} imputed values calibrated on the ${c.recorded.toLocaleString()} plots recording it` : "";
+      ? `; ${(c.total - c.recorded).toLocaleString()} gaps fitted using the ${c.recorded.toLocaleString()} plots recording it` : "";
     return `<label class="choice"><input class="form-check-input" type="checkbox" name="target" value="${escape(name)}"` +
       `${off.has(name) ? "" : " checked"}> ${escape(LABELS[name] ?? name)}` +
       `<span class="hint">from ${escape(reads(t))}${escape(gaps)}</span>` +
@@ -1882,6 +1954,7 @@ function startPreload() {
   const order = ["eunis", "alliance", "altitude", "year", "area", "slope", "location"];
   const rank = (t) => order.indexOf(choiceName(t));
   const targets = chosenTargets().sort((a, b) => rank(a) - rank(b));
+  if (state.result) { state.result.complete = false; $("download").disabled = true; }
   const members = targets.flatMap((t) => t.members).join();
   if (members === preloaded) return progress();
   preloaded = members;
@@ -1922,8 +1995,7 @@ async function start() {
     $("o-workers").value = pool.manual ?? "";
     dispatch();
   });
-  $("o-terrain").addEventListener("change", renderTargets);
-  $("o-gaps").addEventListener("change", renderTargets);
+  for (const id of ["o-terrain", "o-gaps"]) $(id).addEventListener("change", () => { renderTargets(); startPreload(); });
   for (const which of Object.keys(DATA_INPUTS)) $(DATA_INPUTS[which]).addEventListener("change", () => onDataInput(which));
   $("reset-data").addEventListener("click", resetData);
   $("run").addEventListener("click", () => run().catch((e) => { status(`Error: ${e.message}`); $("run").disabled = false; }));
@@ -1939,6 +2011,15 @@ async function start() {
     control.addEventListener("change", () => { if (state.result) renderMap(state.result, false); });
   }
   try {
+    const schema = await fetch(new URL("./output.json", import.meta.url));
+    if (!schema.ok) throw new Error("Could not read the output dictionary");
+    state.schema = await schema.json();
+    const hierarchy = await fetch(new URL("./classifications.json", import.meta.url));
+    if (!hierarchy.ok) throw new Error("Could not read the classification dictionary");
+    const { alliance, eunis } = await hierarchy.json();
+    state.alliances = allianceLookup(alliance);
+    state.habitats = Object.fromEntries(Object.entries(eunis).map(([level, data]) =>
+      [level, { names: data.names, ancestors: new Map(Object.entries(data.ancestors)) }]));
     state.suites = JSON.parse(new TextDecoder().decode(await file("suites.json"))).suites;
   } catch (e) {
     loaderFail(`Could not read the model list: ${e.message}`);

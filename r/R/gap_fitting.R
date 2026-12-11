@@ -167,7 +167,12 @@ resolve.fit_prediction_gaps <- function(predictions, species, header = NULL, col
     stop("gapFitting must be TRUE, FALSE, NULL or a named list of settings", call. = FALSE)
   }
   if (length(gapFitting) == 0) return(structure(list(), names = character(0)))
-  if (!is.null(gapFitting$candidates)) gapFitting$candidates <- as.list(as.character(gapFitting$candidates))
+  if (!is.null(names(gapFitting$candidates))) {
+    gapFitting$fixed_methods <- as.list(unlist(gapFitting$candidates))
+    gapFitting$candidates <- NULL
+  } else if (!is.null(gapFitting$candidates)) {
+    gapFitting$candidates <- as.list(as.character(gapFitting$candidates))
+  }
   if (!is.null(gapFitting$k_grid)) gapFitting$k_grid <- as.integer(gapFitting$k_grid)
   gapFitting
 }

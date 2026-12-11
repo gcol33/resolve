@@ -150,7 +150,7 @@ for label, lo, hi in [("up to 10 m", 0, 10), ("10-100 m", 10, 100),
     m = (u > lo) & (u <= hi)
     print(label, np.round(w[m].mean(axis=0), 2))
 #> up to 10 m [0.14 0.84 0.01]
-#> 10-100 m [0.22 0.76 0.01]
+#> 10-100 m [0.22 0.76 0.02]
 #> 100 m-1 km [0.37 0.62 0.02]
 #> over 1 km [0.49 0.5  0.01]
 ```
@@ -169,7 +169,7 @@ preds <- resolve.predict.suite(
   columns = list(terrain = list(elevation = "dem_elevation", slope = "dem_slope",
                                 uncertainty = "coordinate_uncertainty_m")),
   terrain = "columns")
-head(as.data.frame(preds)[, c("altitude", "altitude_terrain", "altitude_terrain_w_dem")])
+head(as.data.frame(preds)[, c("altitude_m", "altitude_m_terrain", "altitude_m_dem")])
 ```
 
 `resolve.terrain_descriptors()` reads the four descriptors from elevation grids on disk (a `tiles.json` and its tiles) or from a terrain field file, at any coordinates.

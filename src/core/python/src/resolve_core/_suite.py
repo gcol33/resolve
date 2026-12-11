@@ -1,15 +1,10 @@
-"""High-level model-suite prediction.
-
-``SuitePredictor.predict`` scores plots given as pandas DataFrames or as CSV
-paths, dispatching to the low-level ``predict_columns`` / ``predict_csv``
-bindings; ``SuitePredictions.to_pandas`` is the engine's prediction table
-(``suite_prediction_columns``) as a DataFrame, the columns
-``resolve predict --suite`` writes.
-"""
+"""Suite prediction and export of completed plots, column definitions and methods."""
 
 from __future__ import annotations
 
 import os
+from pathlib import Path
+from zipfile import ZIP_STORED, ZipFile
 
 from . import _resolve_core as _core
 from ._from_pandas import _df_to_columns
@@ -113,7 +108,18 @@ def _gap_fitting(gap_fitting):
     if unknown:
         raise ValueError(f"gap_fitting: unknown key(s) {unknown}; accepted: {fields}")
     for key, value in gap_fitting.items():
+        if key == "candidates" and isinstance(value, dict):
+            fixed = {}
+            for name, choice in value.items():
+                if isinstance(choice, dict):
+                    fixed.update({f"{name}.{group}": method for group, method in choice.items()})
+                else:
+                    fixed[name] = choice
+            out.fixed_methods = fixed
+            continue
         if key == "candidates":
+            if isinstance(value, str):
+                value = [value]
             value = [getattr(_core.GapMethod, _METHODS[v]) if isinstance(v, str) else v for v in value]
         setattr(out, key, value)
     return out
@@ -142,6 +148,7 @@ def predict(
     names=None,
     max_edit_distance=1,
     terrain=None,
+    classification_level=None,
 ):
     """Score plots with every loaded target of the suite.
 
@@ -158,9 +165,7 @@ def predict(
         ``abundance``, ``genus``, ``family``, ``latitude``, ``longitude``,
         ``covariates``, ``categoricals``), ``recorded`` (``{target: column}``,
         ``{"location": [lat, lon]}``: the column holding each regression
-        target's recorded value, whose gaps are fitted, or which adds
-        ``<target>_recorded`` with ``gap_fitting=False``), for gap fitting
-        ``survey_year``, and for
+        or classification target's recorded value), for gap fitting ``survey_year``, and for
         terrain correction ``terrain``
         (``{"elevation": col, "elevation_1km": col, "slope": col,
         "slope_1km": col, "uncertainty": col}``).
@@ -169,13 +174,13 @@ def predict(
     keep_members : bool
         Keep every member's own prediction in ``members``.
     gap_fitting : GapFittingConfig or dict or bool, optional
-        Fit each target ``columns["recorded"]`` names from the dataset's own
+        Fit numeric targets with recognised or explicitly mapped records from the dataset's own
         complete plots (``True``, the default, for the default settings; a
         dict sets ``candidates``, ``k_grid``, ``spatial``, ``matching_seed``,
         ``n_folds``, ``max_fold_share``, ``matching_sample``; ``False`` or
-        ``None`` fits nothing). Adds
-        ``<target>_fitted`` and ``<target>_fit_method`` to ``to_pandas`` and
-        a ``gap_fit`` (with its ``report``) to each fitted target.
+        ``None`` fits nothing). A single method fixes the choice. A mapping
+        such as {"altitude": {"located": "knn_spatial"}} fixes one group.
+        Each fitted target retains its gap_fit and validation report.
     names : str or os.PathLike or NameTable or SpeciesNames or bool, optional
         Resolve the species names against each target's vocabulary before
         encoding: the release's ``names.json`` (a path) or a ``NameTable``
@@ -192,14 +197,20 @@ def predict(
         ``True``) reads the suite's terrain field at the coordinates,
         ``{"source": "grids", "grids": dir}`` elevation grids,
         ``"columns"`` your own values named in ``columns["terrain"]``. Adds
-        ``<target>_terrain``, the weight of each source and the descriptors
-        read to ``to_pandas``, and a ``terrain`` result to each corrected
+        ``altitude_m_terrain`` or ``slope_deg_terrain`` and elevation-grid descriptors
+        to the plot table, and a ``terrain`` result to each corrected
         target.
+
+    classification_level : int, optional
+        Selected EUNIS level (1, 2 or 3).
 
     Returns
     -------
     SuitePredictions
+        Its tables property contains plots, columns and methods DataFrames.
+        write(path) writes the three CSV files to a directory or ZIP archive.
     """
+    level = 0 if classification_level is None else classification_level
     cols = _columns(columns)
     resolve = species_names(names, max_edit_distance)
     if isinstance(species, (str, os.PathLike)):
@@ -215,7 +226,7 @@ def predict(
             keep_members,
             _gap_fitting(gap_fitting),
             resolve,
-            _terrain(terrain),
+            _terrain(terrain), classification_level=level,
         )
     s_names, s_cols = _df_to_columns(species, "species")
     if header is None:
@@ -229,7 +240,7 @@ def predict(
             keep_members,
             _gap_fitting(gap_fitting),
             resolve,
-            _terrain(terrain),
+            _terrain(terrain), classification_level=level,
         )
     h_names, h_cols = _df_to_columns(header, "header")
     return self.predict_columns(
@@ -242,31 +253,14 @@ def predict(
         keep_members,
         _gap_fitting(gap_fitting),
         resolve,
-        _terrain(terrain),
+        _terrain(terrain), classification_level=level,
     )
 
 
-def to_pandas(self, probabilities=False):
-    """One row per plot, with the columns ``resolve predict --suite`` writes.
-
-    ``plot_id``, then per target the prediction (``<target>``; for a vote also
-    ``<target>_code`` and ``<target>_agreement``, and with ``probabilities``
-    ``<target>_prob_<class>``; for a spherical mean ``<target>_latitude`` and
-    ``<target>_longitude``), its dispersion (``<target>_sd`` for a mean,
-    ``<target>_circular_sd`` for a bearing, ``<target>_spread_km`` for a
-    spherical mean), ``<target>_imputed`` (bool, False where none of the
-    plot's species is recognised, so every value of the plot is missing), the
-    four recognition columns, and ``<target>_seed<N>``
-    per member when the members were kept (``<target>_seed<N>_latitude`` and
-    ``_longitude`` for a spherical mean); a gap-fitted target adds
-    ``<target>_fitted`` (``_fitted_latitude`` / ``_fitted_longitude``) and
-    ``<target>_fit_method``, and a target with recorded values but no gap fit
-    ``<target>_recorded`` (bool) there instead; a terrain-corrected target
-    ``<target>_terrain``, ``<target>_terrain_w_resolve``, ``_w_dem``,
-    ``_w_dem_1km``, ``<target>_dem`` and ``<target>_dem_1km``. The table is the
-    engine's
-    (``suite_prediction_columns``).
-    """
+def to_pandas(self, probabilities=False, details=None):
+    """Completed plots in dictionary order. Use details=True for individual model outputs."""
+    if not (probabilities if details is None else details):
+        return self.tables["plots"]
     import pandas as pd
 
     # An empty text cell is a class label of a plot that was not imputed.
@@ -278,7 +272,33 @@ def to_pandas(self, probabilities=False):
     )
 
 
+def tables(self):
+    """DataFrames for completed plots, the column dictionary and the methods used."""
+    import pandas as pd
+
+    output = self._output
+    if output is None:
+        raise ValueError("Call SuitePredictor.predict to request the plot output tables")
+    return {name: pd.DataFrame(data) for name, data in output.items()}
+
+
+def write(self, path):
+    """Write plots.csv, columns.csv and methods.csv to a ZIP file or directory."""
+    target = Path(path)
+    frames = self.tables
+    if target.suffix.lower() == ".zip":
+        with ZipFile(target, "w", compression=ZIP_STORED) as archive:
+            for name, frame in frames.items():
+                archive.writestr(name + ".csv", frame.to_csv(index=False))
+    else:
+        target.mkdir(exist_ok=True, parents=True)
+        for name, frame in frames.items():
+            frame.to_csv(target / (name + ".csv"), index=False)
+
+
 def install():
     """Attach predict / to_pandas to the suite bindings."""
     _core.SuitePredictor.predict = predict
     _core.SuitePredictions.to_pandas = to_pandas
+    _core.SuitePredictions.tables = property(tables)
+    _core.SuitePredictions.write = write

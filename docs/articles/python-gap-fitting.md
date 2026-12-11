@@ -237,3 +237,9 @@ longitude tensors in degrees. A row with a missing coordinate is never a
 neighbour and has none. The search is exact and computed in blocks, as
 `nearest_by_cosine` is. Returns `(indices, km)`, -1 and `NaN` where a
 row has fewer than `k`.
+
+A suite exposes completed values in `predictions.tables["plots"]`, the
+dictionary in `predictions.tables["columns"]` and validation errors in
+`predictions.tables["methods"]`. A single method in `candidates` fixes
+the choice in every outer fold. For a single group, pass a mapping such
+as `{"candidates": {"altitude": {"located": "knn_spatial"}}}`.

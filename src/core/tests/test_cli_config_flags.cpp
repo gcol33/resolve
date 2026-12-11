@@ -559,11 +559,13 @@ TEST_CASE("The gap-fitting flags of predict land on GapFittingConfig and the rec
                                                   "--recorded", "location=lat_rec,lon_rec",
                                                   "--no-spatial", "--gap-k-grid", "1,5",
                                                   "--gap-candidates", "resolve,knn_species",
+                                                  "--gap-method", "elevation.located=resolve",
                                                   "--gap-seed", "11", "--gap-folds", "5",
                                                   "--gap-max-fold-share", "0.4",
                                                   "--gap-matching-sample", "300"});
     const auto config = read_gap_fitting(args);
     REQUIRE(config.has_value());
+    CHECK(config->fixed_method("elevation", "located") == "resolve");
     CHECK_FALSE(config->spatial);
     CHECK(config->k_grid == std::vector<int64_t>{1, 5});
     CHECK((config->candidates ==

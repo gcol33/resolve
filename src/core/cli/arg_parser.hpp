@@ -59,6 +59,14 @@ public:
     explicit ArgError(const std::string& msg) : std::runtime_error(msg) {}
 };
 
+inline std::pair<std::string, std::string> key_value(const std::string& flag, const std::string& item) {
+    const auto eq = item.find('=');
+    if (eq == std::string::npos || eq == 0 || eq + 1 == item.size()) {
+        throw ArgError(flag + " expects KEY=VALUE, got '" + item + "'");
+    }
+    return {item.substr(0, eq), item.substr(eq + 1)};
+}
+
 namespace detail {
 
 // Lowercase and drop '-' / '_' so "--maxepochs" and "--max_epochs" both

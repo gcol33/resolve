@@ -323,7 +323,14 @@ public:
     static SuiteInput tables(const ColumnTable* header, const ColumnTable& species);
 
     [[nodiscard]] bool has_header() const noexcept;
+    [[nodiscard]] SuiteInput with_header(const ColumnTable& header) const {
+        return SuiteInput(TableSource::table(header), species_);
+    }
+    [[nodiscard]] const TableSource& plot_source() const { return header_ ? *header_ : species_; }
 
+
+    [[nodiscard]] std::vector<std::string> plot_text(const std::string& id, const std::string& column,
+                                                      const std::vector<std::string>& plots) const;
     // Encode the plots in a model's namespace, with `names` resolving the
     // species names against its vocabulary first (ResolveDataset::load).
     [[nodiscard]] ResolveDataset encode(const RoleMapping& roles, const ExternalVocabs& vocabs,
@@ -379,6 +386,9 @@ struct SuiteTerrainPrediction {
 };
 
 struct SuitePredictOptions {
+    std::string output_schema;
+    int classification_level = 0;  // 0 uses the level named by the target
+
     SuiteColumns columns;
     int64_t batch_size = 4096;  // per-member forward chunk, as Predictor::predict
     // Keep every member's own prediction in SuiteTargetPrediction::members.
@@ -463,6 +473,7 @@ struct SuiteTargetPrediction {
 struct SuitePredictions {
     std::vector<std::string> plot_ids;
     std::vector<SuiteTargetPrediction> targets;
+    json::Value output;
 
     [[nodiscard]] const SuiteTargetPrediction& target(const std::string& name) const;
 };
@@ -585,7 +596,7 @@ struct SuiteColumn {
 // (`<t>_sd`, `<t>_circular_sd`, `<t>_spread_km`), `<t>_imputed`,
 // `<t>_n_species`, `<t>_n_recognised`, `<t>_recognised_share`,
 // `<t>_recognised_abundance_share`,
-// and with kept members `<t>_seed<N>` per member (a label for a vote,
+// and with kept members `<t>_fit<N>` per member (a label for a vote,
 // `_latitude` / `_longitude` for a spherical mean). A gap-fitted target adds
 // `<t>_fitted` (`<t>_fitted_latitude` / `<t>_fitted_longitude`) and
 // `<t>_fit_method` after its prediction and dispersion, and a target with

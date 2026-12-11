@@ -24,6 +24,7 @@ namespace resolve_cli {
 inline constexpr FieldFlag kGapFittingConfigFlags[] = {
     {"candidates", "--gap-candidates",
      "With gap fitting: the methods the choice is made\namong (default all)"},
+    {"fixed_methods", "--gap-method", "Fix a gap method for TARGET.GROUP, for example altitude.located=knn_spatial"},
     {"k_grid", "--gap-k-grid",
      "With gap fitting: the neighbour counts k is chosen\nfrom by the out-of-fold error"},
     {"spatial", "--spatial",
@@ -76,19 +77,15 @@ inline std::vector<std::pair<std::string, std::vector<std::string>>> read_record
     const ParsedArgs& args) {
     std::vector<std::pair<std::string, std::vector<std::string>>> out;
     for (const std::string& item : args.get_all("--recorded")) {
-        const auto eq = item.find('=');
-        if (eq == std::string::npos || eq == 0 || eq + 1 == item.size()) {
-            throw ArgError("--recorded expects TARGET=COLUMN or TARGET=LAT,LON, got '" + item + "'");
-        }
+        const auto [target, rest] = key_value("--recorded", item);
         std::vector<std::string> columns;
-        std::string rest = item.substr(eq + 1);
         for (std::size_t start = 0;;) {
             const auto comma = rest.find(',', start);
             columns.push_back(rest.substr(start, comma == std::string::npos ? std::string::npos : comma - start));
             if (comma == std::string::npos) break;
             start = comma + 1;
         }
-        out.emplace_back(item.substr(0, eq), std::move(columns));
+        out.emplace_back(target, std::move(columns));
     }
     return out;
 }
@@ -97,7 +94,7 @@ inline std::vector<std::pair<std::string, std::vector<std::string>>> read_record
 inline constexpr const char* kGapFitOnlyFlags[] = {
     "--survey-year",        "--gap-target",        "--gap-report", "--gap-candidates",
     "--gap-k-grid",         "--spatial",           "--no-spatial", "--gap-seed",
-    "--gap-folds",          "--gap-max-fold-share", "--gap-matching-sample"};
+    "--gap-folds",          "--gap-max-fold-share", "--gap-matching-sample", "--gap-method"};
 
 // The gap-fitting config: set wherever --recorded names a target, unless
 // --no-fit-gaps (the later of --fit-gaps / --no-fit-gaps wins). Without a

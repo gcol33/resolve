@@ -40,7 +40,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">RESOLVE</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -378,6 +378,13 @@ degrees. A row with a missing coordinate is never a neighbour and has
 none. The search is exact and computed in blocks, as
 <code>nearest_by_cosine</code> is. Returns <code>(indices, km)</code>,
 -1 and <code>NaN</code> where a row has fewer than <code>k</code>.</p>
+<p>A suite exposes completed values in
+<code>predictions.tables["plots"]</code>, the dictionary in
+<code>predictions.tables["columns"]</code> and validation errors in
+<code>predictions.tables["methods"]</code>. A single method in
+<code>candidates</code> fixes the choice in every outer fold. For a
+single group, pass a mapping such as
+<code>{"candidates": {"altitude": {"located": "knn_spatial"}}}</code>.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

@@ -299,6 +299,7 @@ export function encode(meta, header, species) {
   const familyIds = new BigInt64Array(n * width);
   const weights = new Float32Array(n * width);
   const mask = new Uint8Array(n * width);
+  const recognisedShare = new Float64Array(n);
   const unknownFraction = new Float32Array(n);
   const unknownCount = new Float32Array(n);
   const nSpecies = new Float32Array(n);
@@ -310,6 +311,7 @@ export function encode(meta, header, species) {
       total += value(ranking);
       if (!vocab.species.has(name)) { unknown += value(ranking); nUnknown++; }
     }
+    recognisedShare[p] = total > 0 ? (total - unknown) / total : NaN;
     unknownCount[p] = nUnknown;
     nSpecies[p] = kept.length;
     unknownFraction[p] = total > 0 ? Math.fround(unknown / total) : 0;
@@ -362,7 +364,7 @@ export function encode(meta, header, species) {
   const imputed = Uint8Array.from(nSpecies, (s, p) => (s - unknownCount[p] > 0 ? 1 : 0));
 
   return { plotIds, n, width, continuous, speciesIds, genusIds, familyIds, weights, mask,
-           hasCover, unknownFraction, unknownCount, nSpecies, imputed };
+           hasCover, unknownFraction, recognisedShare, unknownCount, nSpecies, imputed };
 }
 
 // ---------------------------------------------------------------------------

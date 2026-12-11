@@ -2,8 +2,8 @@
 
 Load a released set of models scored as one: a directory holding a
 `manifest.json` and the weight files it names. Each target of the suite
-is predicted by several members (the same recipe trained under different
-seeds), and
+is predicted by several members (the same recipe trained from different
+random starting points), and
 [`resolve.predict.suite()`](https://gillescolling.com/resolve/reference/resolve.predict.suite.md)
 reports their combined prediction beside how far they agree.
 

@@ -687,6 +687,10 @@ struct ValueFieldReader {
         } else if constexpr (std::is_enum_v<T>) {
             const std::string& name_text = vstr(v, field);
             value = named(field, [&] { return enum_from_name<T>(name_text); });
+        } else if constexpr (std::is_same_v<T, std::map<std::string, std::string>>) {
+            if (v->kind != RESOLVE_VALUE_MAP) wrong_kind(field, "a map of group to method");
+            value.clear();
+            for (const auto& key : v->keys) value[key] = vstr(v, key.c_str());
         } else if constexpr (is_enum_vector_v<T>) {
             value.clear();
             for (const std::string& name_text : vstr_vec(v, field)) {
@@ -760,6 +764,10 @@ struct ValueFieldWriter {
             v_put(map, name, v_bool(value));
         } else if constexpr (std::is_enum_v<T>) {
             v_put(map, name, v_string(enum_to_name(value)));
+        } else if constexpr (std::is_same_v<T, std::map<std::string, std::string>>) {
+            auto* choices = v_map();
+            v_put(map, name, choices);
+            for (const auto& [key, method] : value) v_put(choices, key, v_string(method));
         } else if constexpr (is_enum_vector_v<T>) {
             std::vector<std::string> names;
             for (const auto& item : value) names.emplace_back(enum_to_name(item));
@@ -2532,7 +2540,9 @@ SuitePredictOptions parse_suite_predict_options(const resolve_value* o) {
     SuitePredictOptions out;
     if (!o || o->kind == RESOLVE_VALUE_NULL) return out;
     reject_unknown_keys(o, "suite predict options",
-                        {"columns", "batch_size", "keep_members", "gap_fitting", "names", "terrain"});
+                        {"columns", "batch_size", "keep_members", "gap_fitting", "names", "terrain", "output_schema", "classification_level"});
+    if (vhas(o, "output_schema")) out.output_schema = vstr(o, "output_schema");
+    if (vhas(o, "classification_level")) out.classification_level = vnum<int>(o, "classification_level");
     out.names = parse_species_names(vget(o, "names"), "suite predict names");
     if (vhas(o, "batch_size")) out.batch_size = vnum<int64_t>(o, "batch_size");
     if (vhas(o, "keep_members")) out.keep_members = vbool(o, "keep_members");
@@ -2580,6 +2590,7 @@ SuitePredictOptions parse_suite_predict_options(const resolve_value* o) {
 resolve_value* suite_predictions_to_value(const SuitePredictions& p) {
     ValueGuard g(v_map());
     resolve_value* result = g.p;
+    if (!p.output.is_null()) v_put(result, "output_json", v_string(json::dump(p.output, 0)));
     v_put(result, "plot_ids", v_string_array(p.plot_ids));
     auto* targets = v_map();
     v_put(result, "targets", targets);
@@ -2599,7 +2610,7 @@ resolve_value* suite_predictions_to_value(const SuitePredictions& p) {
         v_put(m, "units", v_string(t.units));
         v_put(m, "dispersion_units", v_string(t.dispersion_units));
         v_put(m, "class_names", v_string_array(t.class_names));
-        v_put(m, "member_seeds", v_int_array(t.member_seeds));
+        v_put(m, "fit_ids", v_int_array(t.member_seeds));
         v_put(m, "value", vote        ? tensor_to_ivec(t.value)
                           : spherical ? tensor_to_mat(t.value)
                                       : tensor_to_vec(t.value));

@@ -32,6 +32,7 @@
 #include <cstdint>
 #include <cstring>
 #include <deque>
+#include <map>
 #include <sstream>
 #include <string>
 #include <type_traits>
@@ -189,6 +190,8 @@ struct ConfigFlagWriter {
                 row(flag, Arity::Flag, "", "", help + " (default " + (value ? "on" : "off") + ")");
                 row(config_flags_detail::off_flag(flag), Arity::Flag, "", "",
                     "Turns " + flag + " off");
+            } else if constexpr (std::is_same_v<T, std::map<std::string, std::string>>) {
+                row(flag, Arity::Repeatable, "KEY=VALUE", "", help);
             } else if constexpr (std::is_enum_v<T>) {
                 row(flag, Arity::Value, "V", resolve::enum_to_name(value),
                     help + ": " + resolve::enum_spellings<T>());
@@ -243,6 +246,11 @@ struct ConfigFlagReader {
 
             if constexpr (std::is_same_v<T, bool>) {
                 value = args.get_switch(flag, config_flags_detail::off_flag(flag), value);
+            } else if constexpr (std::is_same_v<T, std::map<std::string, std::string>>) {
+                for (const auto& item : args.get_all(flag)) {
+                    const auto [entry, val] = key_value(flag, item);
+                    if (!value.emplace(entry, val).second) throw ArgError(flag + ": repeated key '" + entry + "'");
+                }
             } else if constexpr (std::is_enum_v<T>) {
                 const std::string text = args.get(flag);
                 try {

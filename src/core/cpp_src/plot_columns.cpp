@@ -9,16 +9,15 @@
 
 namespace resolve {
 
-std::vector<std::vector<double>> read_plot_columns(const std::optional<TableSource>& header,
-                                                   const TableSource& species, const std::string& plot_id_column,
-                                                   const std::vector<std::string>& columns,
-                                                   const std::vector<std::string>& plot_ids, const char* role) {
-    constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
+template <class T, class Parse>
+static std::vector<std::vector<T>> plot_cells(const std::optional<TableSource>& header,
+        const TableSource& species, const std::string& plot_id_column, const std::vector<std::string>& columns,
+        const std::vector<std::string>& plot_ids, const char* role, const T& missing, Parse parse) {
     std::unordered_map<std::string, int32_t> plot_of;
     plot_of.reserve(plot_ids.size());
     for (std::size_t i = 0; i < plot_ids.size(); ++i) plot_of.emplace(plot_ids[i], static_cast<int32_t>(i));
 
-    std::vector<std::vector<double>> values(columns.size(), std::vector<double>(plot_ids.size(), kNaN));
+    std::vector<std::vector<T>> values(columns.size(), std::vector<T>(plot_ids.size(), missing));
     std::vector<char> seen(plot_ids.size(), 0);
     const char* table = header ? "header" : "species";
     const bool first_row_only = !header;
@@ -39,7 +38,7 @@ std::vector<std::vector<double>> read_plot_columns(const std::optional<TableSour
         }
         seen[p] = 1;
         for (std::size_t c = 0; c < cols.size(); ++c) {
-            if (const auto v = parse_cell_at<double>(row, cols[c])) values[c][p] = *v;
+            if (const auto v = cell_at(row, cols[c])) values[c][p] = parse(*v);
         }
     });
     for (std::size_t p = 0; p < plot_ids.size(); ++p) {
@@ -49,6 +48,21 @@ std::vector<std::vector<double>> read_plot_columns(const std::optional<TableSour
         }
     }
     return values;
+}
+
+std::vector<std::vector<double>> read_plot_columns(const std::optional<TableSource>& header,
+        const TableSource& species, const std::string& id, const std::vector<std::string>& columns,
+        const std::vector<std::string>& plots, const char* role) {
+    constexpr double missing = std::numeric_limits<double>::quiet_NaN();
+    return plot_cells(header, species, id, columns, plots, role, missing,
+                      [missing](std::string_view cell) { return parse_numeric_cell<double>(cell).value_or(missing); });
+}
+
+std::vector<std::vector<std::string>> read_plot_text(const std::optional<TableSource>& header,
+        const TableSource& species, const std::string& id, const std::vector<std::string>& columns,
+        const std::vector<std::string>& plots, const char* role) {
+    return plot_cells(header, species, id, columns, plots, role, std::string{},
+                      [](std::string_view cell) { return is_na_string(cell) ? std::string{} : std::string(cell); });
 }
 
 TableColumns read_table_columns(const TableSource& table, const std::string& plot_id_column,

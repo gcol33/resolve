@@ -5,6 +5,7 @@
 #include "resolve/json.hpp"
 #include "resolve/retrieval.hpp"
 
+#include <nanobind/stl/map.h>
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/pair.h>
 #include <nanobind/stl/string.h>

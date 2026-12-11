@@ -33,6 +33,10 @@ namespace resolve {
 // whole-table reading of a step that is handed a table of its own (the
 // terrain CLI's coordinates and fitting tables). Throws std::runtime_error
 // for a named column the table lacks.
+[[nodiscard]] std::vector<std::vector<std::string>> read_plot_text(const std::optional<TableSource>& header,
+        const TableSource& species, const std::string& id, const std::vector<std::string>& columns,
+        const std::vector<std::string>& plots, const char* role);
+
 struct TableColumns {
     std::vector<std::string> plot_ids;
     std::vector<std::vector<double>> values;  // one vector per column

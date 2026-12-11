@@ -163,6 +163,7 @@ reference:
   - resolve.verify_suite
   - resolve.seal_suite
   - resolve.predict.suite
+  - resolve.write_output
   - as.data.frame.resolve_suite_predictions
 - title: Fine-tuning
   desc: |
