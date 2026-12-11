@@ -380,12 +380,12 @@ records.</p>
 <span>             by <span class="op">=</span> <span class="st">"plot_id"</span>, suffixes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">""</span>, <span class="st">"_observed"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   plot_id elevation   habitat elevation_observed habitat_observed</span></span>
-<span><span class="co">#&gt; 1    A005      2126    alpine               2145        grassland</span></span>
-<span><span class="co">#&gt; 2    A010      1695    forest               1632          wetland</span></span>
-<span><span class="co">#&gt; 3    A015      2193    alpine               2165           alpine</span></span>
-<span><span class="co">#&gt; 4    A020      1369    forest               1284           forest</span></span>
-<span><span class="co">#&gt; 5    A025      1028 grassland               1235        grassland</span></span>
-<span><span class="co">#&gt; 6    A030      1597 grassland               1840        grassland</span></span></code></pre></div>
+<span><span class="co">#&gt; 1    A005      2172    alpine               2145        grassland</span></span>
+<span><span class="co">#&gt; 2    A010      1602    forest               1632          wetland</span></span>
+<span><span class="co">#&gt; 3    A015      2163    alpine               2165           alpine</span></span>
+<span><span class="co">#&gt; 4    A020      1373    forest               1284           forest</span></span>
+<span><span class="co">#&gt; 5    A025       871 grassland               1235        grassland</span></span>
+<span><span class="co">#&gt; 6    A030      1476 grassland               1840        grassland</span></span></code></pre></div>
 <div class="sourceCode" id="cb18"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a>preds <span class="op">=</span> predictor.predict_dataset(new_data)</span>
 <span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a>habitats <span class="op">=</span> <span class="bu">next</span>(t.class_names <span class="cf">for</span> t <span class="kw">in</span> predictor.schema.targets</span>
 <span id="cb18-3"><a href="#cb18-3" tabindex="-1"></a>                <span class="cf">if</span> t.name <span class="op">==</span> <span class="st">"habitat"</span>)</span>
@@ -401,7 +401,7 @@ records.</p>
 <span id="cb18-13"><a href="#cb18-13" tabindex="-1"></a>                on<span class="op">=</span><span class="st">"plot_id"</span>, suffixes<span class="op">=</span>(<span class="st">""</span>, <span class="st">"_observed"</span>))</span>
 <span id="cb18-14"><a href="#cb18-14" tabindex="-1"></a>out.head(<span class="dv">6</span>)</span>
 <span id="cb18-15"><a href="#cb18-15" tabindex="-1"></a><span class="co">#&gt;   plot_id  elevation    habitat  elevation_observed habitat_observed</span></span>
-<span id="cb18-16"><a href="#cb18-16" tabindex="-1"></a><span class="co">#&gt; 0    A005     2217.0     alpine                2145        grassland</span></span>
+<span id="cb18-16"><a href="#cb18-16" tabindex="-1"></a><span class="co">#&gt; 0    A005     2216.0     alpine                2145        grassland</span></span>
 <span id="cb18-17"><a href="#cb18-17" tabindex="-1"></a><span class="co">#&gt; 1    A010     1802.0     forest                1632          wetland</span></span>
 <span id="cb18-18"><a href="#cb18-18" tabindex="-1"></a><span class="co">#&gt; 2    A015     2288.0     alpine                2165           alpine</span></span>
 <span id="cb18-19"><a href="#cb18-19" tabindex="-1"></a><span class="co">#&gt; 3    A020     1276.0     forest                1284           forest</span></span>
@@ -417,10 +417,10 @@ measure how it does on new data.</p>
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>mae <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">out</span><span class="op">$</span><span class="va">elevation</span> <span class="op">-</span> <span class="va">out</span><span class="op">$</span><span class="va">elevation_observed</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  accuracy <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">out</span><span class="op">$</span><span class="va">habitat</span> <span class="op">==</span> <span class="va">out</span><span class="op">$</span><span class="va">habitat_observed</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;         mae    accuracy </span></span>
-<span><span class="co">#&gt; 205.0333333   0.7333333</span></span></code></pre></div>
+<span><span class="co">#&gt; 219.6333333   0.7333333</span></span></code></pre></div>
 <div class="sourceCode" id="cb20"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" tabindex="-1"></a>{<span class="st">"mae"</span>: (out.elevation <span class="op">-</span> out.elevation_observed).<span class="bu">abs</span>().mean(),</span>
 <span id="cb20-2"><a href="#cb20-2" tabindex="-1"></a> <span class="st">"accuracy"</span>: (out.habitat <span class="op">==</span> out.habitat_observed).mean()}</span>
-<span id="cb20-3"><a href="#cb20-3" tabindex="-1"></a><span class="co">#&gt; {'mae': np.float64(206.2), 'accuracy': np.float64(0.7666666666666667)}</span></span></code></pre></div>
+<span id="cb20-3"><a href="#cb20-3" tabindex="-1"></a><span class="co">#&gt; {'mae': np.float64(206.16666666666666), 'accuracy': np.float64(0.7666666666666667)}</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level2">
@@ -436,9 +436,9 @@ class is the column with the largest value.</p>
 <code class="sourceCode R"><span><span class="va">probs</span> <span class="op">&lt;-</span> <span class="va">preds</span><span class="op">$</span><span class="va">probabilities</span><span class="op">$</span><span class="va">habitat</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">probs</span>, <span class="fl">3</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      alpine forest grassland wetland</span></span>
-<span><span class="co">#&gt; [1,]  0.586  0.081     0.202   0.131</span></span>
-<span><span class="co">#&gt; [2,]  0.169  0.578     0.122   0.132</span></span>
-<span><span class="co">#&gt; [3,]  0.639  0.198     0.072   0.090</span></span>
+<span><span class="co">#&gt; [1,]  0.905  0.034     0.033   0.028</span></span>
+<span><span class="co">#&gt; [2,]  0.135  0.625     0.083   0.158</span></span>
+<span><span class="co">#&gt; [3,]  0.782  0.140     0.035   0.043</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">probs</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 0.9999999 1.0000001</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/maxCol.html" class="external-link">max.col</a></span><span class="op">(</span><span class="va">probs</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span> <span class="op">==</span> <span class="va">preds</span><span class="op">$</span><span class="va">predictions</span><span class="op">$</span><span class="va">habitat</span><span class="op">)</span></span>
@@ -446,7 +446,7 @@ class is the column with the largest value.</p>
 <div class="sourceCode" id="cb22"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" tabindex="-1"></a>probs <span class="op">=</span> preds.probabilities[<span class="st">"habitat"</span>]</span>
 <span id="cb22-2"><a href="#cb22-2" tabindex="-1"></a>probs[:<span class="dv">3</span>].<span class="bu">round</span>(decimals<span class="op">=</span><span class="dv">3</span>)</span>
 <span id="cb22-3"><a href="#cb22-3" tabindex="-1"></a><span class="co">#&gt; tensor([[0.7450, 0.0440, 0.1500, 0.0610],</span></span>
-<span id="cb22-4"><a href="#cb22-4" tabindex="-1"></a><span class="co">#&gt;         [0.1900, 0.5470, 0.1170, 0.1450],</span></span>
+<span id="cb22-4"><a href="#cb22-4" tabindex="-1"></a><span class="co">#&gt;         [0.1900, 0.5470, 0.1180, 0.1450],</span></span>
 <span id="cb22-5"><a href="#cb22-5" tabindex="-1"></a><span class="co">#&gt;         [0.9210, 0.0360, 0.0180, 0.0250]])</span></span>
 <span id="cb22-6"><a href="#cb22-6" tabindex="-1"></a>probs.<span class="bu">sum</span>(dim<span class="op">=</span><span class="dv">1</span>).aminmax()</span>
 <span id="cb22-7"><a href="#cb22-7" tabindex="-1"></a><span class="co">#&gt; torch.return_types.aminmax(</span></span>
@@ -472,10 +472,10 @@ grows as it spreads over more classes.</p>
 <span>  entropy <span class="op">=</span> <span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">probs</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span><span class="va">probs</span>, <span class="fl">1e-12</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">sure</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">sure</span><span class="op">$</span><span class="va">confidence</span><span class="op">)</span>, <span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">#&gt;    plot_id confidence      margin  entropy</span></span>
-<span><span class="co">#&gt; 23    A115  0.3018674 0.032638878 1.365252</span></span>
-<span><span class="co">#&gt; 29    A145  0.3158222 0.002814889 1.351019</span></span>
-<span><span class="co">#&gt; 17    A085  0.3432915 0.035432905 1.337810</span></span></code></pre></div>
+<span><span class="co">#&gt;    plot_id confidence    margin  entropy</span></span>
+<span><span class="co">#&gt; 16    A080  0.4876763 0.2399530 1.212886</span></span>
+<span><span class="co">#&gt; 17    A085  0.5751043 0.3790680 1.116095</span></span>
+<span><span class="co">#&gt; 2     A010  0.6246127 0.4664977 1.061643</span></span></code></pre></div>
 <div class="sourceCode" id="cb24"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" tabindex="-1"></a>top2 <span class="op">=</span> probs.topk(<span class="dv">2</span>, dim<span class="op">=</span><span class="dv">1</span>).values</span>
 <span id="cb24-2"><a href="#cb24-2" tabindex="-1"></a>sure <span class="op">=</span> pd.DataFrame({</span>
 <span id="cb24-3"><a href="#cb24-3" tabindex="-1"></a>    <span class="st">"plot_id"</span>: preds.plot_ids,</span>
@@ -485,9 +485,9 @@ grows as it spreads over more classes.</p>
 <span id="cb24-7"><a href="#cb24-7" tabindex="-1"></a>})</span>
 <span id="cb24-8"><a href="#cb24-8" tabindex="-1"></a>sure.sort_values(<span class="st">"confidence"</span>).head(<span class="dv">3</span>)</span>
 <span id="cb24-9"><a href="#cb24-9" tabindex="-1"></a><span class="co">#&gt;    plot_id  confidence    margin   entropy</span></span>
-<span id="cb24-10"><a href="#cb24-10" tabindex="-1"></a><span class="co">#&gt; 22    A115    0.371325  0.033685  1.292142</span></span>
-<span id="cb24-11"><a href="#cb24-11" tabindex="-1"></a><span class="co">#&gt; 21    A110    0.469217  0.181195  1.222800</span></span>
-<span id="cb24-12"><a href="#cb24-12" tabindex="-1"></a><span class="co">#&gt; 29    A150    0.546224  0.330326  1.167729</span></span></code></pre></div>
+<span id="cb24-10"><a href="#cb24-10" tabindex="-1"></a><span class="co">#&gt; 22    A115    0.371257  0.033539  1.292145</span></span>
+<span id="cb24-11"><a href="#cb24-11" tabindex="-1"></a><span class="co">#&gt; 21    A110    0.469298  0.181326  1.222735</span></span>
+<span id="cb24-12"><a href="#cb24-12" tabindex="-1"></a><span class="co">#&gt; 29    A150    0.546250  0.330383  1.167707</span></span></code></pre></div>
 </div>
 <p>The rows are computed on whichever plots are scored, so a checkpoint
 alone is enough to check how well the probabilities match the observed
@@ -693,12 +693,12 @@ carry every target. The training dataset is both.</p>
 <span>                model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">preds</span><span class="op">$</span><span class="va">predictions</span><span class="op">$</span><span class="va">elevation</span><span class="op">)</span>,</span>
 <span>                blended <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">blended</span><span class="op">$</span><span class="va">predictions</span><span class="op">$</span><span class="va">elevation</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   plot_id model blended</span></span>
-<span><span class="co">#&gt; 1    A005  2126    2156</span></span>
-<span><span class="co">#&gt; 2    A010  1695    1723</span></span>
-<span><span class="co">#&gt; 3    A015  2193    2219</span></span>
-<span><span class="co">#&gt; 4    A020  1369    1320</span></span>
-<span><span class="co">#&gt; 5    A025  1028     978</span></span>
-<span><span class="co">#&gt; 6    A030  1597    1492</span></span>
+<span><span class="co">#&gt; 1    A005  2172    2209</span></span>
+<span><span class="co">#&gt; 2    A010  1602    1665</span></span>
+<span><span class="co">#&gt; 3    A015  2163    2204</span></span>
+<span><span class="co">#&gt; 4    A020  1373    1336</span></span>
+<span><span class="co">#&gt; 5    A025   871     877</span></span>
+<span><span class="co">#&gt; 6    A030  1476    1415</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/resolve.retrieval.html">resolve.retrieval</a></span><span class="op">(</span><span class="va">predictor</span>, <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb37"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb37-1"><a href="#cb37-1" tabindex="-1"></a>retrieval <span class="op">=</span> rc.RetrievalConfig()</span>
@@ -713,9 +713,9 @@ carry every target. The training dataset is both.</p>
 <span id="cb37-10"><a href="#cb37-10" tabindex="-1"></a>              <span class="st">"model"</span>: preds.predictions[<span class="st">"elevation"</span>].numpy().<span class="bu">round</span>(),</span>
 <span id="cb37-11"><a href="#cb37-11" tabindex="-1"></a>              <span class="st">"blended"</span>: blended.predictions[<span class="st">"elevation"</span>].numpy().<span class="bu">round</span>()}).head(<span class="dv">6</span>)</span>
 <span id="cb37-12"><a href="#cb37-12" tabindex="-1"></a><span class="co">#&gt;   plot_id   model  blended</span></span>
-<span id="cb37-13"><a href="#cb37-13" tabindex="-1"></a><span class="co">#&gt; 0    A005  2217.0   2247.0</span></span>
+<span id="cb37-13"><a href="#cb37-13" tabindex="-1"></a><span class="co">#&gt; 0    A005  2216.0   2247.0</span></span>
 <span id="cb37-14"><a href="#cb37-14" tabindex="-1"></a><span class="co">#&gt; 1    A010  1802.0   1844.0</span></span>
-<span id="cb37-15"><a href="#cb37-15" tabindex="-1"></a><span class="co">#&gt; 2    A015  2288.0   2308.0</span></span>
+<span id="cb37-15"><a href="#cb37-15" tabindex="-1"></a><span class="co">#&gt; 2    A015  2288.0   2307.0</span></span>
 <span id="cb37-16"><a href="#cb37-16" tabindex="-1"></a><span class="co">#&gt; 3    A020  1276.0   1232.0</span></span>
 <span id="cb37-17"><a href="#cb37-17" tabindex="-1"></a><span class="co">#&gt; 4    A025   670.0    714.0</span></span>
 <span id="cb37-18"><a href="#cb37-18" tabindex="-1"></a><span class="co">#&gt; 5    A030  1570.0   1542.0</span></span>
@@ -841,11 +841,11 @@ the completed plot values.</p>
 <span>                agreement <span class="op">=</span> <span class="va">habitat</span><span class="op">$</span><span class="va">agreement</span>,</span>
 <span>                recognised <span class="op">=</span> <span class="va">habitat</span><span class="op">$</span><span class="va">recognised_share</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   plot_id   habitat agreement recognised</span></span>
-<span><span class="co">#&gt; 1    A005 grassland 0.6666667  0.6666667</span></span>
-<span><span class="co">#&gt; 2    A010    forest 0.6666667  1.0000000</span></span>
-<span><span class="co">#&gt; 3    A015    forest 0.3333333  1.0000000</span></span>
-<span><span class="co">#&gt; 4    A020    forest 0.6666667  1.0000000</span></span>
-<span><span class="co">#&gt; 5    A025 grassland 1.0000000  1.0000000</span></span>
+<span><span class="co">#&gt; 1    A005    alpine 0.6666667  0.6666667</span></span>
+<span><span class="co">#&gt; 2    A010    forest 1.0000000  1.0000000</span></span>
+<span><span class="co">#&gt; 3    A015    alpine 1.0000000  1.0000000</span></span>
+<span><span class="co">#&gt; 4    A020    forest 1.0000000  1.0000000</span></span>
+<span><span class="co">#&gt; 5    A025 grassland 0.6666667  1.0000000</span></span>
 <span><span class="co">#&gt; 6    A030 grassland 1.0000000  1.0000000</span></span></code></pre></div>
 <div class="sourceCode" id="cb43"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb43-1"><a href="#cb43-1" tabindex="-1"></a>suite <span class="op">=</span> rc.SuitePredictor.load(suite_dir)</span>
 <span id="cb43-2"><a href="#cb43-2" tabindex="-1"></a>suite.target_names</span>

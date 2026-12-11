@@ -401,7 +401,7 @@ jobs:
           for row in suite:
               pid = row["plot_id"]
               labels = [members[s][pid]["habitat"] for s in (7, 8, 9)]
-              assert [row[f"habitat_seed{s}"] for s in (7, 8, 9)] == labels, pid
+              assert [row[f"habitat_fit{s}"] for s in (7, 8, 9)] == labels, pid
               top = max(labels.count(l) for l in labels)
               assert abs(float(row["habitat_agreement"]) - top / 3) < 1e-6, pid
               assert labels.count(row["habitat"]) == top, pid

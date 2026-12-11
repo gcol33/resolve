@@ -133,13 +133,13 @@ vocabulary = ["<UNK>", "Anemone altaica", "Quercus robur"]
 rc.resolve_names(["Anemone altaica", "Anemone nemorosa", "Anemonoides nemorosa",
                   "Quercus pedunculata", "Quercus robru", "Carex firma"],
                  vocabulary, table=table.name)
-#>                    name            token  ...            via distance
-#> 0       Anemone altaica  Anemone altaica  ...                       0
-#> 1      Anemone nemorosa  Anemone altaica  ...                       0
-#> 2  Anemonoides nemorosa  Anemone altaica  ...                       0
-#> 3   Quercus pedunculata    Quercus robur  ...                       0
-#> 4         Quercus robru    Quercus robur  ...  Quercus robur        1
-#> 5           Carex firma      Carex firma  ...                       0
+#>                    name            token  ...            via  distance
+#> 0       Anemone altaica  Anemone altaica  ...                        0
+#> 1      Anemone nemorosa  Anemone altaica  ...                        0
+#> 2  Anemonoides nemorosa  Anemone altaica  ...                        0
+#> 3   Quercus pedunculata    Quercus robur  ...                        0
+#> 4         Quercus robru    Quercus robur  ...  Quercus robur         1
+#> 5           Carex firma      Carex firma  ...                        0
 #>
 #> [6 rows x 6 columns]
 ```

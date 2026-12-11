@@ -125,7 +125,7 @@ fit <- resolve.train.dataset(dataset, verbose = FALSE)
 metrics <- fit$result$final_metrics
 round(unlist(metrics$elevation[c("mae", "rmse", "r2", "band_25")]), 3)
 #>     mae    rmse      r2 band_25 
-#> 247.110 317.298   0.691   0.600
+#> 184.887 263.782   0.835   0.800
 round(metrics$habitat$accuracy, 3)
 #> [1] 0.8
 ```
@@ -138,9 +138,9 @@ trainer.prepare_data(dataset)
 result = trainer.fit()
 metrics = result.final_metrics
 {name: round(metrics["elevation"][name], 3) for name in ["mae", "rmse", "r2", "band_25"]}
-#> {'mae': 260.756, 'rmse': 301.784, 'r2': 0.721, 'band_25': 0.433}
+#> {'mae': 177.853, 'rmse': 255.3, 'r2': 0.845, 'band_25': 0.833}
 round(metrics["habitat"]["accuracy"], 3)
-#> 0.8
+#> 0.833
 ```
 
 For elevation, `mae` and `rmse` are in metres, `r2` is the share of the
@@ -173,12 +173,12 @@ head(data.frame(plot = preds$plot_ids,
                 elevation = round(preds$predictions$elevation),
                 observed = plots$elevation[match(preds$plot_ids, plots$plot_id)]))
 #>   plot elevation observed
-#> 1 A001      2258     2188
-#> 2 A002      1283      568
-#> 3 A003      1969     2129
-#> 4 A004      2284     2267
-#> 5 A005      2074     2145
-#> 6 A006      1785     1799
+#> 1 A001      2245     2188
+#> 2 A002       589      568
+#> 3 A003      2170     2129
+#> 4 A004      2300     2267
+#> 5 A005      2031     2145
+#> 6 A006      1753     1799
 ```
 
 ``` python
@@ -194,12 +194,12 @@ out = pd.DataFrame({"plot": preds.plot_ids,
 out.merge(plots[["plot_id", "elevation"]], left_on="plot", right_on="plot_id",
           suffixes=("", "_observed")).drop(columns="plot_id").head(6)
 #>    plot  elevation  elevation_observed
-#> 0  A001       2248                2188
-#> 1  A002       1002                 568
-#> 2  A003       2105                2129
-#> 3  A004       2319                2267
-#> 4  A005       2004                2145
-#> 5  A006       1950                1799
+#> 0  A001       2332                2188
+#> 1  A002        450                 568
+#> 2  A003       1983                2129
+#> 3  A004       2333                2267
+#> 4  A005       2110                2145
+#> 5  A006       1738                1799
 ```
 
 A plot with a species the model never saw still gets an imputed value:

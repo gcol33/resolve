@@ -121,7 +121,7 @@ resolve train --header plots.csv --species species.csv \
 #> ================
 #> Training complete!
 #> Best epoch: 50
-#> Training time: 2.21435s
+#> Training time: 2.06875s
 #> Effective batch size: 4096
 #> 
 #> Final metrics:
@@ -288,7 +288,7 @@ resolve train --header plots.csv --species species.csv \
 #> ================
 #> Training complete!
 #> Best epoch: 19
-#> Training time: 1.51838s
+#> Training time: 1.38948s
 #> Effective batch size: 4096
 #> 
 #> Final metrics:
@@ -355,7 +355,7 @@ resolve train --header plots.csv --species species.csv \
 #> ================
 #> Training complete!
 #> Best epoch: 99
-#> Training time: 2.17524s
+#> Training time: 2.0531s
 #> Effective batch size: 4096
 #> 
 #> Final metrics:
@@ -446,7 +446,7 @@ resolve train --header plots.csv --species species.csv \
 #> ================
 #> Training complete!
 #> Best epoch: 41
-#> Training time: 1.8845s
+#> Training time: 1.77554s
 #> Effective batch size: 4096
 #> 
 #> Final metrics:
@@ -491,7 +491,7 @@ resolve train --header plots.csv --species species.csv \
 #> ================
 #> Training complete!
 #> Best epoch: 49
-#> Training time: 0.784877s
+#> Training time: 0.740665s
 #> Effective batch size: 4096
 #> 
 #> Final metrics:
@@ -537,9 +537,9 @@ resolve train --header plots.csv --species species.csv \
 #> Early stopping at epoch 74
 #> Cross-validation fold 3/3
 #>   Train: 97 plots, Test: 53 plots
-#> Spatial CV complete (3 folds, 5.324831s)
+#> Spatial CV complete (3 folds, 5.062300s)
 #> 
-#> Cross-validation (3 folds, 5.32483s):
+#> Cross-validation (3 folds, 5.0623s):
 #>   Fold 1 (best epoch 42):
 #>     elevation:
 #>       mae: 179.673
@@ -582,7 +582,7 @@ resolve train --header plots.csv --species species.csv \
 #> ================
 #> Training complete!
 #> Best epoch: 73
-#> Training time: 1.98378s
+#> Training time: 1.77394s
 #> Effective batch size: 4096
 #> 
 #> Final metrics:
@@ -649,7 +649,7 @@ resolve train --header plots.csv --species species.csv \
 #> ================
 #> Training complete!
 #> Best epoch: 18
-#> Training time: 2.3883s
+#> Training time: 2.36006s
 #> Effective batch size: 4096
 #> 
 #> Final metrics:
@@ -775,9 +775,9 @@ resolve info --model north.pt | head -n 40
 #> 
 #> Run:
 #>   resolve_version: 1.2.0
-#>   created_at: 2026-12-11T14:05:38Z
-#>   completed_at: 2026-12-11T14:05:40Z
-#>   train_time_seconds: 1.8845031
+#>   created_at: 2026-12-11T14:59:42Z
+#>   completed_at: 2026-12-11T14:59:44Z
+#>   train_time_seconds: 1.7755443
 #>   n_plots_train: 107
 #>   n_plots_test: 43
 #>   hold_out: explicit

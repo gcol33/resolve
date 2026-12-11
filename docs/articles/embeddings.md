@@ -295,7 +295,7 @@ rownames(genera) <- genus_names[-1]
 similarity <- cosine(genera)
 round(sort(similarity["Quercus", ], decreasing = TRUE)[2:6], 3)
 #>     Trifolium Arrhenatherum       Festuca         Abies         Picea 
-#>         0.731         0.668         0.575         0.487         0.480
+#>         0.735         0.671         0.574         0.487         0.477
 ```
 
 ``` python
@@ -307,11 +307,11 @@ genera = pd.DataFrame(genus_table[1:], index=genus_names[1:])
 similarity = pd.DataFrame(cosine(genera.to_numpy()),
                           index=genera.index, columns=genera.index)
 similarity["Quercus"].drop("Quercus").sort_values(ascending=False).head(5).round(3)
-#> Trifolium        0.731
-#> Arrhenatherum    0.665
-#> Festuca          0.577
-#> Picea            0.487
-#> Abies            0.478
+#> Trifolium        0.734
+#> Arrhenatherum    0.669
+#> Festuca          0.572
+#> Abies            0.496
+#> Caltha           0.483
 #> Name: Quercus, dtype: float32
 ```
 
@@ -356,7 +356,7 @@ known <- species_table[-1, ]
 rownames(known) <- species_names[-1]
 round(sort(cosine(known)["Carex curvula", ], decreasing = TRUE)[2:4], 3)
 #>   Vaccinium myrtillus Arrhenatherum elatius        Silene acaulis 
-#>                 0.273                 0.221                 0.204
+#>                 0.274                 0.220                 0.201
 ```
 
 ``` python
@@ -365,8 +365,8 @@ names = pd.Index(species_names[1:])
 row = cosine(known)[names.get_loc("Carex curvula")]
 pd.Series(row, index=names).drop("Carex curvula").nlargest(3).round(3)
 #> Vaccinium myrtillus      0.271
-#> Arrhenatherum elatius    0.220
-#> Silene acaulis           0.204
+#> Arrhenatherum elatius    0.218
+#> Silene acaulis           0.200
 #> dtype: float32
 ```
 
@@ -403,19 +403,19 @@ have the highest cosine similarity to its vector.
 rownames(latent) <- out$plot_ids
 plot_similarity <- cosine(latent)
 round(sort(plot_similarity["A001", ], decreasing = TRUE)[2:6], 3)
-#>  A015  A108  A149  A098  A063 
-#> 0.992 0.991 0.987 0.987 0.986
+#>  A149  A015  A134  A121  A132 
+#> 0.999 0.998 0.998 0.998 0.998
 ```
 
 ``` python
 plot_similarity = pd.DataFrame(cosine(latent), index=out.plot_ids,
                                columns=out.plot_ids)
 plot_similarity["A001"].drop("A001").nlargest(5).round(3)
-#> A050    0.996
-#> A063    0.996
-#> A108    0.995
-#> A099    0.995
-#> A045    0.995
+#> A015    0.996
+#> A063    0.992
+#> A149    0.992
+#> A108    0.987
+#> A099    0.982
 #> Name: A001, dtype: float32
 ```
 
@@ -434,18 +434,18 @@ neighbours ranks the plots by how isolated they are.
 
 nearest <- apply(plot_similarity, 1, function(s) mean(sort(s, decreasing = TRUE)[2:6]))
 round(sort(nearest)[1:5], 3)
-#>  A128  A092  A067  A140  A030 
-#> 0.703 0.773 0.866 0.880 0.901
+#>  A136  A067  A130  A114  A120 
+#> 0.643 0.694 0.800 0.819 0.823
 ```
 
 ``` python
 nearest = plot_similarity.apply(lambda s: s.nlargest(6).iloc[1:].mean())
 nearest.nsmallest(5).round(3)
-#> A067    0.599
-#> A092    0.763
-#> A107    0.906
-#> A148    0.910
-#> A140    0.922
+#> A094    0.747
+#> A136    0.788
+#> A130    0.791
+#> A120    0.835
+#> A047    0.859
 #> dtype: float32
 ```
 
@@ -462,19 +462,19 @@ correlates with a target is a gradient along that target.
 
 round(summary(pcs)$importance["Proportion of Variance", 1:3], 3)
 #>   PC1   PC2   PC3 
-#> 0.318 0.289 0.229
+#> 0.331 0.274 0.235
 elevation <- plots$elevation[match(out$plot_ids, plots$plot_id)]
 round(cor(pcs$x[, 1:3], elevation)[, 1], 3)
 #>    PC1    PC2    PC3 
-#> -0.686 -0.334  0.282
+#> -0.569 -0.557  0.119
 ```
 
 ``` python
 np.round(s[:3] ** 2 / np.sum(s ** 2), 3)
-#> array([0.329, 0.276, 0.24 ], dtype=float32)
+#> array([0.329, 0.25 , 0.221], dtype=float32)
 elevation = pd.Series(out.plot_ids).map(plots.set_index("plot_id").elevation)
 [round(np.corrcoef(pcs[:, i], elevation)[0, 1], 3) for i in range(3)]
-#> [np.float64(-0.428), np.float64(-0.678), np.float64(-0.086)]
+#> [np.float64(-0.741), np.float64(-0.424), np.float64(-0.064)]
 ```
 
 ## Embeddings from the encoded inputs
