@@ -57,7 +57,7 @@
     <li><a class="dropdown-item" href="../articles/python-reference.html">Python reference</a></li>
   </ul>
 </li>
-<li class="nav-item dropdown">
+<li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><h6 class="dropdown-header" data-toc-skip>Workflows</h6></li>
@@ -356,7 +356,7 @@ beside the model’s own imputed value.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">preds</span><span class="op">$</span><span class="va">predictions</span><span class="op">$</span><span class="va">elevation</span><span class="op">[</span><span class="va">gaps</span><span class="op">]</span> <span class="op">-</span> <span class="va">truth</span><span class="op">[</span><span class="va">gaps</span><span class="op">]</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  fitted <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">elevation</span><span class="op">$</span><span class="va">fitted</span><span class="op">[</span><span class="va">gaps</span><span class="op">]</span> <span class="op">-</span> <span class="va">truth</span><span class="op">[</span><span class="va">gaps</span><span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    model   fitted </span></span>
-<span><span class="co">#&gt; 267.7562 156.1717</span></span></code></pre></div>
+<span><span class="co">#&gt; 274.8799 154.4564</span></span></code></pre></div>
 <div class="sourceCode" id="cb12"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a>order <span class="op">=</span> pd.Index(my_plots.plot_id.astype(<span class="bu">str</span>)).get_indexer(<span class="bu">list</span>(preds.plot_ids))</span>
 <span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>truth <span class="op">=</span> my_plots.elevation.to_numpy()[order]</span>
 <span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>gaps <span class="op">=</span> my_plots.elevation_recorded.isna().to_numpy()[order]</span>
@@ -364,7 +364,7 @@ beside the model’s own imputed value.</p>
 <span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>fitted <span class="op">=</span> elevation.fitted.numpy()</span>
 <span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a>{<span class="st">"model"</span>: <span class="bu">float</span>(np.<span class="bu">abs</span>(raw[gaps] <span class="op">-</span> truth[gaps]).mean()),</span>
 <span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a> <span class="st">"fitted"</span>: <span class="bu">float</span>(np.<span class="bu">abs</span>(fitted[gaps] <span class="op">-</span> truth[gaps]).mean())}</span>
-<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a><span class="co">#&gt; {'model': 252.3345499674479, 'fitted': 150.94143727688194}</span></span></code></pre></div>
+<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a><span class="co">#&gt; {'model': 252.3594970703125, 'fitted': 150.94150117990975}</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level2">
@@ -385,13 +385,13 @@ plots), the method chosen and what it fitted.</p>
 <span><span class="co">#&gt; [1] "stack_species_spatial"</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">located</span><span class="op">$</span><span class="va">cv_error</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt;        local_constant               resolve          offset_slope </span></span>
-<span><span class="co">#&gt;                 576.0                 154.8                 155.5 </span></span>
+<span><span class="co">#&gt;                 576.0                 158.6                 160.4 </span></span>
 <span><span class="co">#&gt;           knn_species         stack_species           knn_spatial </span></span>
-<span><span class="co">#&gt;                 121.5                 109.3                 580.8 </span></span>
+<span><span class="co">#&gt;                 121.5                 109.5                 580.8 </span></span>
 <span><span class="co">#&gt; stack_species_spatial </span></span>
-<span><span class="co">#&gt;                 108.0</span></span>
+<span><span class="co">#&gt;                 108.4</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">located</span><span class="op">$</span><span class="va">estimated_error</span>, <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 110.3</span></span>
+<span><span class="co">#&gt; [1] 111.2</span></span>
 <span><span class="va">elevation</span><span class="op">$</span><span class="va">report</span><span class="op">$</span><span class="va">axes</span><span class="op">$</span><span class="va">km</span><span class="op">$</span><span class="va">gap_distance</span><span class="op">$</span><span class="va">median</span></span>
 <span><span class="co">#&gt; [1] 7.379892</span></span></code></pre></div>
 <div class="sourceCode" id="cb14"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a>located <span class="op">=</span> elevation.report[<span class="st">"groups"</span>][<span class="st">"located"</span>]</span>

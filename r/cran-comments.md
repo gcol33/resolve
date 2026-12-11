@@ -1,14 +1,15 @@
 ## Resubmission
 
 This is a resubmission of resolveR 0.10.0 (submitted 2026-09-09), and it
-replaces resolveR 1.4.0 (submitted 2026-11-25), which is still waiting in the
-queue. 1.4.1 fixes two faults in `resolve.install_backend()` found right after
-that upload: a reinstall (`force = TRUE`) deleted the installed backend before
-the new one was downloaded and left it broken on Windows, and the CUDA builds
-did not install on Linux. The backend is now downloaded beside the installed
-one and takes its place only when complete. The version follows the engine's,
-because `resolve.install_backend()` downloads the engine build of the same
-version. 1.4.1 adds no exported function and no example.
+replaces resolveR 1.4.1 (submitted 2026-11-25), which is still waiting in the
+queue. The version follows the engine's, because `resolve.install_backend()`
+downloads the engine build of the same version, and the engine is now at
+1.5.0. 1.5.0 renames the columns of a suite prediction (NEWS lists old and
+new names) and adds one exported function, `resolve.write_output()`, which
+writes a prediction's three tables as CSV files to a directory or a ZIP
+archive at a path the user gives. Its example writes to `tempdir()`. The ZIP
+is written by the package itself (stored entries, CRC-32 in `src/rcpp_zip.cpp`),
+so no external zip program is needed.
 
 Response to the review of 2026-09-17:
 

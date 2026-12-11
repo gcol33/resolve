@@ -84,6 +84,17 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// zip_crc32
+Rcpp::RawVector zip_crc32(Rcpp::RawVector bytes);
+RcppExport SEXP _resolveR_zip_crc32(SEXP bytesSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::RawVector >::type bytes(bytesSEXP);
+    rcpp_result_gen = Rcpp::wrap(zip_crc32(bytes));
+    return rcpp_result_gen;
+END_RCPP
+}
 // resolve_version
 std::string resolve_version();
 RcppExport SEXP _resolveR_resolve_version() {
@@ -197,6 +208,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_resolveR_resolve_smape", (DL_FUNC) &_resolveR_resolve_smape, 3},
     {"_resolveR_resolve_accuracy", (DL_FUNC) &_resolveR_resolve_accuracy, 2},
     {"_resolveR_resolve_r_squared", (DL_FUNC) &_resolveR_resolve_r_squared, 2},
+    {"_resolveR_zip_crc32", (DL_FUNC) &_resolveR_zip_crc32, 1},
     {"_resolveR_resolve_version", (DL_FUNC) &_resolveR_resolve_version, 0},
     {"_resolveR_resolve_set_vram_fraction", (DL_FUNC) &_resolveR_resolve_set_vram_fraction, 2},
     {"_resolveR_resolve_manual_seed", (DL_FUNC) &_resolveR_resolve_manual_seed, 1},

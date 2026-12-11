@@ -65,8 +65,8 @@ archive_species <- species[species$plot_id %in% archive_plots$plot_id, ]
 my_plots <- plots[!archive, ]
 my_species <- species[species$plot_id %in% my_plots$plot_id, ]
 table(my_plots$belt)
-#>
-#>    alpine   montane subalpine
+#> 
+#>    alpine   montane subalpine 
 #>        15        28         7
 ```
 
@@ -198,13 +198,13 @@ record <- parent$record()
 record[c("suite", "suite_target", "suite_seed", "licence")]
 #> $suite
 #> [1] "alpine_habitat"
-#>
+#> 
 #> $suite_target
 #> [1] "habitat"
-#>
+#> 
 #> $suite_seed
 #> [1] 1
-#>
+#> 
 #> $licence
 #> [1] "CC-BY-4.0"
 ```
@@ -258,8 +258,8 @@ tuned_path <- file.path(tempdir(), "elevation_belt.pt")
 tuned <- resolve.train.dataset(mine, initFrom = parent, maxEpochs = 200L,
                                savePath = tuned_path, verbose = FALSE)
 round(unlist(tuned$result$final_metrics$elevation[c("mae", "r2")]), 3)
-#>     mae      r2
-#> 230.234   0.793
+#>     mae      r2 
+#> 230.266   0.793
 round(tuned$result$final_metrics$belt$accuracy, 3)
 #> [1] 0.6
 ```
@@ -306,7 +306,7 @@ difference:
 resolve.train.dataset(mine, initFrom = parent, hiddenDims = c(128L, 64L),
                       maxEpochs = 1L, verbose = FALSE)
 #> Error:
-#> ! Trainer::init_from: the model cannot start from 'C:\Users\GILLES~1\AppData\Local\Temp\RtmpsNZQSf/habitat_suite\seed_1.pt':
+#> ! Trainer::init_from: the model cannot start from 'C:\Users\GILLES~1\AppData\Local\Temp\Rtmpm4t9qX/habitat_suite\seed_1.pt':
 #>   - model config 'hidden_dims' is [128,64] here and [64,32] in the parent
 #>   - parameter 'encoder.mlp.0.weight' is [128, 84] here and [64, 84] in the parent
 #>   - parameter 'encoder.mlp.0.bias' is [128] here and [64] in the parent
@@ -372,7 +372,7 @@ derived <- resolve.derive_suite(
 derived$targets[[1]]$derived_from[c("suite", "target")]
 #> $suite
 #> [1] "alpine_habitat"
-#>
+#> 
 #> $target
 #> [1] "habitat"
 ```
@@ -429,12 +429,12 @@ regional <- resolve.load_suite(derived_dir)
 imputed <- as.data.frame(resolve.predict.suite(regional, my_species, header = my_plots))
 head(imputed[, c("PlotObservationID", "elevation_m", "elevation_m_fits_sd", "belt", "belt_fits_agree")])
 #>   PlotObservationID elevation_m elevation_m_fits_sd    belt belt_fits_agree
-#> 1              A101   1226.5061           242.55670 montane             1.0
-#> 2              A102   1058.4424           303.83783 montane             1.0
-#> 3              A103   1257.5709            38.32653 montane             1.0
-#> 4              A104   1368.0945           434.89838 montane             0.5
-#> 5              A105   1064.0530            10.81204 montane             1.0
-#> 6              A106    997.1517           345.47769 montane             1.0
+#> 1              A101   1226.5195           242.57042 montane             1.0
+#> 2              A102   1058.5676           303.69885 montane             1.0
+#> 3              A103   1257.6179            38.15796 montane             1.0
+#> 4              A104   1368.0400           434.61578 montane             0.5
+#> 5              A105   1064.0995            10.84846 montane             1.0
+#> 6              A106    997.3163           345.45728 montane             1.0
 ```
 
 ``` python
@@ -488,16 +488,16 @@ saved <- resolve.load_run_metadata(tuned_path)
 saved$parent[c("suite", "suite_target", "suite_seed", "reuse", "n_tensors")]
 #> $suite
 #> [1] "alpine_habitat"
-#>
+#> 
 #> $suite_target
 #> [1] "habitat"
-#>
+#> 
 #> $suite_seed
 #> [1] 1
-#>
+#> 
 #> $reuse
 #> [1] "encoder"
-#>
+#> 
 #> $n_tensors
 #> [1] 20
 identical(saved$parent$sha256, record$sha256)

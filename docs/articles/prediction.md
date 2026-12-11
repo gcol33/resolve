@@ -53,7 +53,7 @@ new_plots <- plots[is_new, ]
 train_species <- species[species$plot_id %in% train_plots$plot_id, ]
 new_species <- species[species$plot_id %in% new_plots$plot_id, ]
 c(training = nrow(train_plots), new = nrow(new_plots))
-#> training      new
+#> training      new 
 #>      120       30
 ```
 
@@ -319,7 +319,7 @@ out = out.merge(new_plots[["plot_id", "elevation", "habitat"]],
                 on="plot_id", suffixes=("", "_observed"))
 out.head(6)
 #>   plot_id  elevation    habitat  elevation_observed habitat_observed
-#> 0    A005     2216.0     alpine                2145        grassland
+#> 0    A005     2217.0     alpine                2145        grassland
 #> 1    A010     1802.0     forest                1632          wetland
 #> 2    A015     2288.0     alpine                2165           alpine
 #> 3    A020     1276.0     forest                1284           forest
@@ -336,14 +336,14 @@ on new data.
 
 c(mae = mean(abs(out$elevation - out$elevation_observed)),
   accuracy = mean(out$habitat == out$habitat_observed))
-#>         mae    accuracy
-#> 205.0000000   0.7333333
+#>         mae    accuracy 
+#> 205.0333333   0.7333333
 ```
 
 ``` python
 {"mae": (out.elevation - out.elevation_observed).abs().mean(),
  "accuracy": (out.habitat == out.habitat_observed).mean()}
-#> {'mae': np.float64(206.16666666666666), 'accuracy': np.float64(0.7666666666666667)}
+#> {'mae': np.float64(206.2), 'accuracy': np.float64(0.7666666666666667)}
 ```
 
 ## Class probabilities
@@ -360,7 +360,7 @@ probs <- preds$probabilities$habitat
 round(head(probs, 3), 3)
 #>      alpine forest grassland wetland
 #> [1,]  0.586  0.081     0.202   0.131
-#> [2,]  0.169  0.577     0.122   0.132
+#> [2,]  0.169  0.578     0.122   0.132
 #> [3,]  0.639  0.198     0.072   0.090
 range(rowSums(probs))
 #> [1] 0.9999999 1.0000001
@@ -372,7 +372,7 @@ all(max.col(probs) - 1 == preds$predictions$habitat)
 probs = preds.probabilities["habitat"]
 probs[:3].round(decimals=3)
 #> tensor([[0.7450, 0.0440, 0.1500, 0.0610],
-#>         [0.1900, 0.5470, 0.1180, 0.1450],
+#>         [0.1900, 0.5470, 0.1170, 0.1450],
 #>         [0.9210, 0.0360, 0.0180, 0.0250]])
 probs.sum(dim=1).aminmax()
 #> torch.return_types.aminmax(
@@ -400,9 +400,9 @@ sure <- data.frame(
 )
 head(sure[order(sure$confidence), ], 3)
 #>    plot_id confidence      margin  entropy
-#> 23    A115  0.3018992 0.032660842 1.365248
-#> 29    A145  0.3157851 0.002731532 1.351015
-#> 17    A085  0.3432857 0.035390407 1.337793
+#> 23    A115  0.3018674 0.032638878 1.365252
+#> 29    A145  0.3158222 0.002814889 1.351019
+#> 17    A085  0.3432915 0.035432905 1.337810
 ```
 
 ``` python
@@ -415,9 +415,9 @@ sure = pd.DataFrame({
 })
 sure.sort_values("confidence").head(3)
 #>    plot_id  confidence    margin   entropy
-#> 22    A115    0.371257  0.033539  1.292145
-#> 21    A110    0.469298  0.181326  1.222735
-#> 29    A150    0.546250  0.330383  1.167707
+#> 22    A115    0.371325  0.033685  1.292142
+#> 21    A110    0.469217  0.181195  1.222800
+#> 29    A150    0.546224  0.330326  1.167729
 ```
 
 The rows are computed on whichever plots are scored, so a checkpoint
@@ -441,8 +441,8 @@ names(prob_columns) <- paste0("habitat_prob_", habitats)
 table <- cbind(table, prob_columns)
 write.csv(table, file.path(tempdir(), "predictions.csv"), row.names = FALSE)
 names(table)
-#> [1] "plot_id"                "elevation"              "habitat"
-#> [4] "habitat_code"           "habitat_prob_alpine"    "habitat_prob_forest"
+#> [1] "plot_id"                "elevation"              "habitat"               
+#> [4] "habitat_code"           "habitat_prob_alpine"    "habitat_prob_forest"   
 #> [7] "habitat_prob_grassland" "habitat_prob_wetland"
 ```
 
@@ -643,7 +643,7 @@ carry every target. The training dataset is both.
 
 resolve.retrieval(predictor, dataset, kNeighbors = 16L, alpha = 0.3)
 unlist(predictor$retrieval())
-#> k_neighbors       alpha temperature n_reference
+#> k_neighbors       alpha temperature n_reference 
 #>        16.0         0.3         1.0       120.0
 
 blended <- resolve.predict.dataset(predictor, new_data)
@@ -674,9 +674,9 @@ pd.DataFrame({"plot_id": preds.plot_ids,
               "model": preds.predictions["elevation"].numpy().round(),
               "blended": blended.predictions["elevation"].numpy().round()}).head(6)
 #>   plot_id   model  blended
-#> 0    A005  2216.0   2247.0
+#> 0    A005  2217.0   2247.0
 #> 1    A010  1802.0   1844.0
-#> 2    A015  2288.0   2307.0
+#> 2    A015  2288.0   2308.0
 #> 3    A020  1276.0   1232.0
 #> 4    A025   670.0    714.0
 #> 5    A030  1570.0   1542.0
@@ -866,13 +866,13 @@ with `resolve.write_output(suite_preds, "resolve.zip")` in R or
 
 suite_table <- as.data.frame(suite_preds)
 names(suite_table)
-#>  [1] "PlotObservationID"        "altitude_m"
-#>  [3] "latitude"                 "longitude"
-#>  [5] "habitat"                  "habitat_name"
-#>  [7] "altitude_source"          "altitude_method"
-#>  [9] "location_source"          "location_method"
+#>  [1] "PlotObservationID"        "altitude_m"              
+#>  [3] "latitude"                 "longitude"               
+#>  [5] "habitat"                  "habitat_name"            
+#>  [7] "altitude_source"          "altitude_method"         
+#>  [9] "location_source"          "location_method"         
 #> [11] "habitat_source"           "species_recognised_share"
-#> [13] "model_eligible"           "habitat_fits_agree"
+#> [13] "model_eligible"           "habitat_fits_agree"      
 #> [15] "habitat_probability"
 ```
 

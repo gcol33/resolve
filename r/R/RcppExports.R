@@ -71,6 +71,10 @@ resolve_r_squared <- function(pred, target) {
     .Call(`_resolveR_resolve_r_squared`, pred, target)
 }
 
+.zip_crc32 <- function(bytes) {
+    .Call(`_resolveR_zip_crc32`, bytes)
+}
+
 resolve_version <- function() {
     .Call(`_resolveR_resolve_version`)
 }

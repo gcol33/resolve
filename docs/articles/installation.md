@@ -173,7 +173,7 @@ import resolve_core as rc
 rc.__version__
 #> 1.5.0
 torch.cuda.is_available()
-#> False
+#> True
 ```
 
 ## Training on a GPU

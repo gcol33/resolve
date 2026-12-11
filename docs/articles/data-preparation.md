@@ -386,7 +386,7 @@ describes them.
 
 fit <- resolve.train.dataset(masked, maxEpochs = 50L, verbose = FALSE)
 fit$result$final_metrics$habitat$n_labelled
-#> [1] 21
+#> [1] 23
 ```
 
 ``` python
@@ -396,7 +396,7 @@ trainer = rc.Trainer(rc.ResolveModel(masked.schema), config)
 trainer.prepare_data(masked)
 result = trainer.fit()
 result.final_metrics["habitat"]["n_labelled"]
-#> 21.0
+#> 23.0
 ```
 
 Within a batch, a masked target’s loss is the mean over the rows that
@@ -624,7 +624,7 @@ new_plots <- resolve.dataset.csv(
 )
 preds <- resolve.predict.dataset(predictor, new_plots)
 head(round(preds$predictions$elevation))
-#> [1] 1339 1070 1318 1399  935  804
+#> [1]  940 1106 1351 1445  912  568
 ```
 
 ``` python
@@ -636,7 +636,7 @@ new_plots = rc.ResolveDataset.from_csv_with_vocabs(
     predictor.external_vocabs, predictor.dataset_config)
 preds = predictor.predict_dataset(new_plots)
 preds.predictions["elevation"][:6].round()
-#> tensor([1297., 1086., 1454., 1483.,  958., 1068.])
+#> tensor([1185., 1046., 1497., 1670., 1024., 1076.])
 ```
 
 A dataset built to be imputed needs no target, so the target list is

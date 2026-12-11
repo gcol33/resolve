@@ -110,7 +110,7 @@ organisations in charge of the Copernicus programme by law or by
 delegation do not incur any liability for any use of the Copernicus
 WorldDEM-30.
 
-RESOLVE 1.5.0 *runs on [ONNX Runtime Web](https://onnxruntime.ai/) ***
+RESOLVE 1.5.0 · runs on [ONNX Runtime Web](https://onnxruntime.ai/) ·
 
 ## Citation
 

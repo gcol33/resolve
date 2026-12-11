@@ -9,11 +9,24 @@ resolve.write_output(x, path)
 \arguments{
 \item{x}{A result from \code{\link[=resolve.predict.suite]{resolve.predict.suite()}}.}
 
-\item{path}{A directory or a ZIP archive path ending in \code{.zip}.}
+\item{path}{A directory, or a ZIP archive path ending in \code{.zip}.}
 }
 \value{
 The output path, invisibly.
 }
 \description{
-Write Completed Plot Values and Their Dictionary and Methods
+Writes the three tables of a suite prediction as CSV files: \code{plots.csv}
+(one row per plot, the value to use for each variable with its source,
+method and model columns), \code{columns.csv} (what each column holds) and
+\code{methods.csv} (the cross-validated error of every gap-filling method).
+}
+\examples{
+\dontshow{if (resolveR::resolve.available()) withAutoprint(\{ # examplesIf}
+source(system.file("examples", "habitat-suite.R", package = "resolveR"))
+resolve.seal_suite(suite_dir)
+suite <- resolve.load_suite(suite_dir)
+preds <- resolve.predict.suite(suite, species = read.csv(species), header = read.csv(plots))
+out <- resolve.write_output(preds, file.path(tempdir(), "resolve-output.zip"))
+utils::unzip(out, list = TRUE)$Name
+\dontshow{\}) # examplesIf}
 }
